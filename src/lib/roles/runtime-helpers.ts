@@ -41,10 +41,10 @@ export function getFalseInfoMode(
   state: GameState,
   player: PlayerState,
 ): FalseInfoMode | null {
-  if (isRoleMalfunctioning(player)) return 'malfunction'
   if (getCurrentRoleTeam(player) === 'townsfolk' && isVortoxAlive(state)) {
     return 'vortox'
   }
+  if (isRoleMalfunctioning(player)) return 'malfunction'
   return null
 }
 

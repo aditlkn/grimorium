@@ -5,7 +5,7 @@ import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const enablePwa = process.env.VITE_ENABLE_PWA === 'true'
+const enablePwa = process.env.VITE_ENABLE_PWA !== 'false'
 
 function getGitBranchName(): string {
   try {
