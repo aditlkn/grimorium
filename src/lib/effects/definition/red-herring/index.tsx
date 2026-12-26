@@ -5,7 +5,8 @@ import {
   getEffectTranslations,
 } from '../../../i18n'
 import type { Language } from '../../../i18n'
-import { Button, Icon } from '../../../../components/atoms'
+import { Button } from '../../../../components/atoms'
+import { PlayerPickerList } from '../../../../components/inputs'
 
 import en from './i18n/en'
 import es from './i18n/es'
@@ -38,27 +39,13 @@ function RedHerringConfigEditor({
       <p className='text-parchment-300 text-xs font-bold uppercase tracking-wider'>
         {t.configSelectFortuneTeller as string}
       </p>
-      <div className='space-y-1 max-h-48 overflow-y-auto'>
-        {players.map((p) => {
-          const isSelected = selectedPlayerId === p.id
-          return (
-            <button
-              key={p.id}
-              onClick={() => setSelectedPlayerId(p.id)}
-              className={`w-full flex items-center gap-3 p-3 rounded-lg border transition-colors text-left text-sm ${isSelected
-                  ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
-                  : 'bg-white/5 border-white/10 text-parchment-300 hover:border-white/30'
-                }`}
-            >
-              <Icon
-                name={isSelected ? 'circleDot' : 'circle'}
-                size='sm'
-                className={isSelected ? 'text-amber-400' : 'text-parchment-500'}
-              />
-              <span>{p.name}</span>
-            </button>
-          )
-        })}
+      <div className='max-h-72 overflow-y-auto'>
+        <PlayerPickerList
+          players={players}
+          selected={selectedPlayerId ? [selectedPlayerId] : []}
+          onSelect={setSelectedPlayerId}
+          variant='gold'
+        />
       </div>
 
       <div className='flex gap-2 pt-2'>

@@ -129,25 +129,27 @@ export function NarratorSetupLayout({
         {children}
       </div>
 
-      {/* Footer */}
-      <ScreenFooter
-        borderColor={
-          isPlayerChoice ? 'border-amber-500/30' : 'border-blue-500/30'
-        }
-      >
-        {footer ?? (
-          <Button
-            onClick={onShowToPlayer}
-            disabled={showToPlayerDisabled}
-            fullWidth
-            size='lg'
-            variant='night'
-          >
-            <Icon name='eye' size='md' className='mr-2' />
-            {showToPlayerLabel ?? t.game.showToPlayer}
-          </Button>
-        )}
-      </ScreenFooter>
+      {/* Footer — left out when the screen has its own confirm button */}
+      {(footer || onShowToPlayer) && (
+        <ScreenFooter
+          borderColor={
+            isPlayerChoice ? 'border-amber-500/30' : 'border-blue-500/30'
+          }
+        >
+          {footer ?? (
+            <Button
+              onClick={onShowToPlayer}
+              disabled={showToPlayerDisabled}
+              fullWidth
+              size='lg'
+              variant='night'
+            >
+              <Icon name='eye' size='md' className='mr-2' />
+              {showToPlayerLabel ?? t.game.showToPlayer}
+            </Button>
+          )}
+        </ScreenFooter>
+      )}
     </div>
   )
 }

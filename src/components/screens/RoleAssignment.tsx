@@ -4,8 +4,9 @@ import { getRoleTeamId } from '../../lib/identity'
 import { getTeam } from '../../lib/teams'
 import { useI18n, interpolate, getRoleName } from '../../lib/i18n'
 import { resolveRoleAssignments } from '../../lib/roleAssignment'
-import { Button, Icon, Badge, BackButton } from '../atoms'
+import { Button, Icon, Badge } from '../atoms'
 import { ScreenFooter } from '../layouts/ScreenFooter'
+import { SetupHeader } from '../layouts/SetupHeader'
 import { cn } from '../../lib/utils'
 
 type Props = {
@@ -133,20 +134,7 @@ export function RoleAssignment({
 
   return (
     <div className='min-h-app bg-gradient-to-b from-grimoire-purple via-grimoire-dark to-grimoire-darker flex flex-col'>
-      {/* Header */}
-      <div className='sticky top-0 z-10 bg-grimoire-dark/95 backdrop-blur-sm border-b border-mystic-gold/20 px-4 py-3'>
-        <div className='flex items-center gap-3 max-w-lg mx-auto'>
-          <BackButton onClick={onBack} />
-          <div>
-            <h1 className='font-tarot text-lg text-parchment-100 tracking-wider uppercase'>
-              {t.newGame.step3Title}
-            </h1>
-            <p className='text-xs text-parchment-500'>
-              {t.newGame.step3Subtitle}
-            </p>
-          </div>
-        </div>
-      </div>
+      <SetupHeader title={t.newGame.step3Title} step={3} onBack={onBack} />
 
       {/* Warning */}
       {!demonWillBeAssigned &&

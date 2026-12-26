@@ -119,7 +119,13 @@ export function EvilTeamReveal({
   }
 
   return (
-    <div className='space-y-3'>
+    <div
+      className={
+        viewerType === 'demon' && teamMembers.length > 1
+          ? 'grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2'
+          : 'space-y-3'
+      }
+    >
       {teamMembers.map((member) => {
         const role = getCurrentRole(member.player)
         const isDemon = getCurrentRoleTeam(member.player) === 'demon'
@@ -127,7 +133,7 @@ export function EvilTeamReveal({
         return (
           <div
             key={member.player.id}
-            className={`p-4 rounded-lg flex items-center gap-3 ${
+            className={`p-3 rounded-lg flex items-center gap-3 ${
               isDemon
                 ? 'bg-red-900/30 border border-red-700/40'
                 : 'bg-orange-900/20 border border-orange-700/30'
@@ -135,7 +141,7 @@ export function EvilTeamReveal({
           >
             {/* Generic team icon */}
             <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center ${
+              className={`w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center ${
                 isDemon
                   ? 'bg-red-800/40 border border-red-600/30'
                   : 'bg-orange-800/30 border border-orange-600/20'
@@ -149,8 +155,8 @@ export function EvilTeamReveal({
             </div>
 
             {/* Player info */}
-            <div>
-              <div className='text-parchment-100 font-medium'>
+            <div className='min-w-0'>
+              <div className='text-parchment-100 font-medium break-words'>
                 {member.player.name}
               </div>
               <div

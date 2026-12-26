@@ -15,7 +15,6 @@ const es = {
   selectPlayerAsMaster:
     'Despierta a {player} y pídele que señale a un jugador para que sea su amo. Mañana, solo podrá votar si su amo vota.',
   masterLabel: 'Amo: {player}',
-  voteRestriction: 'Solo puede votar si su amo vota',
 
   // History
   history: {

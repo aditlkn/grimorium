@@ -5,6 +5,18 @@ import type { RoleDefinition } from './types'
 
 export type FalseInfoMode = 'malfunction' | 'vortox'
 
+export function canReusePreparedInfo(
+  prepared: { malfunctioned?: boolean; falseInfoMode?: FalseInfoMode | null } | null,
+  currentMode: FalseInfoMode | null,
+): boolean {
+  if (!prepared) return false
+  if (prepared.falseInfoMode !== undefined) {
+    return prepared.falseInfoMode === currentMode
+  }
+  // Older false-information preparations did not record the policy.
+  return !prepared.malfunctioned && currentMode === null
+}
+
 export function isRoleMalfunctioning(player: PlayerState): boolean {
   return isMalfunctioning(player)
 }

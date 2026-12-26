@@ -22,6 +22,7 @@ import {
   RoleCard,
   TeamBackground,
 } from '../items'
+import { DemonInfoReveal } from '../items/DemonInfoReveal'
 import { Grimoire } from '../items/Grimoire'
 import { NightActionLayout } from '../layouts'
 import { ScreenFooter } from '../layouts/ScreenFooter'
@@ -225,15 +226,20 @@ function ReplayEntry({
   if (action === 'system_demon_info') {
     return (
       <ReplaySection title={t.game.demonInfo}>
-        <EvilTeamReveal
+        <DemonInfoReveal
           state={snapshotState}
           viewer={viewer}
-          viewerType='demon'
+          bluffRoleIds={
+            Array.isArray(entry.data.bluffRoleIds)
+              ? (entry.data.bluffRoleIds as string[])
+              : []
+          }
         />
       </ReplaySection>
     )
   }
 
+  // Games saved before the bluffs became part of the Demon's info.
   if (action === 'system_demon_bluffs') {
     const bluffRoleIds = Array.isArray(entry.data.bluffRoleIds)
       ? (entry.data.bluffRoleIds as string[])

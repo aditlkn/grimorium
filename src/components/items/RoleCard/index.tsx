@@ -83,7 +83,7 @@ export function RoleCard({ roleId }: Props) {
   return (
     <CardShell teamId={teamId} icon={role.icon}>
       {/* Top: Icon + Name + Team Badge — fixed at top, slightly lowered */}
-      <div className='flex flex-col items-center pt-4'>
+      <div className='flex flex-col items-center pt-1 sm:pt-4'>
         {/* Role Icon with arcane seal */}
         <CardIcon icon={role.icon} teamId={teamId} />
 
@@ -142,7 +142,8 @@ export function RoleCard({ roleId }: Props) {
       {roleQuote && (
         <p
           className={cn(
-            'text-center text-xs sm:text-sm italic leading-relaxed mb-3 sm:mb-0',
+            // Side padding keeps the quote clear of the corner icons.
+            'px-8 sm:px-4 text-center text-xs sm:text-sm italic leading-snug sm:leading-relaxed mb-1 sm:mb-0',
             team.colors.cardText,
             'opacity-60',
           )}

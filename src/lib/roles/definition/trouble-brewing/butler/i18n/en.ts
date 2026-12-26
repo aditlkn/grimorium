@@ -15,7 +15,6 @@ const en = {
   selectPlayerAsMaster:
     'Wake {player} and ask them to point to a player to be their master. Tomorrow, they may only vote if their master votes too.',
   masterLabel: 'Master: {player}',
-  voteRestriction: 'May only vote if their master votes',
 
   // History
   history: {

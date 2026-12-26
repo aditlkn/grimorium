@@ -60,11 +60,24 @@ import { RolesLibrary } from './RolesLibrary'
 import { StorytellerNotesView } from './StorytellerNotesView'
 import { GrimoireModal, type GrimoireIntent } from '../items/GrimoireModal'
 import { StorytellerFabMenu } from '../items/StorytellerFabMenu'
-import { Icon, LanguagePicker } from '../atoms'
+import { Icon } from '../atoms'
 import { NightActionResult, SetupActionResult } from '../../lib/roles/types'
 import type { FC } from 'react'
 import { SetupActionsScreen } from './SetupActionsScreen'
-import { NightPrepScreen } from './NightPrepScreen'
+import {
+  NightPrepScreen,
+  type NightPrepItem,
+  type NightPrepSummaryItem,
+} from './NightPrepScreen'
+import { AssignDrunkSheet } from '../items/AssignDrunkSheet'
+import {
+  assignDrunk,
+  canMoveDrunk,
+  getDrunkPlayer,
+  hasBeenTold,
+  hasNightBegun,
+  needsDrunkAssigned,
+} from '../../lib/firstNightSetup'
 import { DawnScreen } from './DawnScreen'
 import { DeathRevealScreen, DeathRevealEntry } from './DeathRevealScreen'
 import { NightActionReplayScreen } from './NightActionReplayScreen'
@@ -75,7 +88,6 @@ import { MadnessResolutionScreen } from './MadnessResolutionScreen'
 import { PlayerFacingContext } from '../context/PlayerFacingContext'
 import { PlayerFacingScreen } from '../layouts/PlayerFacingScreen'
 import type { Language, Translations } from '../../lib/i18n/types'
-import type { IconName } from '../atoms/icon'
 import { isMalfunctioning } from '../../lib/effects'
 import type { NightSystemStepId } from '../../lib/game'
 import type { RoleId } from '../../lib/roles/types'
@@ -129,17 +141,6 @@ type Screen =
   | { type: 'death_reveal'; deaths: DeathRevealEntry[]; next: Screen }
   | { type: 'grimoire_role_card'; playerId: string; returnTo: Screen }
 
-type NightPrepItem = {
-  playerId: string
-  playerName: string
-  roleId: string
-  roleIcon: IconName
-}
-
-type NightPrepSummaryItem = NightPrepItem & {
-  details: string[]
-}
-
 export function GameScreen({ initialGame, onMainMenu }: Props) {
   const { t, language } = useI18n()
   const [game, setGame] = useState<Game>(initialGame)
@@ -147,6 +148,7 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
     getInitialScreen(initialGame),
   )
   const [showHistory, setShowHistory] = useState(false)
+  const [isAssigningDrunk, setIsAssigningDrunk] = useState(false)
   const [showRolesLibrary, setShowRolesLibrary] = useState(false)
   const [selectedLibraryRoleId, setSelectedLibraryRoleId] =
     useState<RoleId | null>(null)
@@ -404,6 +406,11 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
     )
     updateGame(newGame)
     setScreen({ type: 'night_prep' })
+  }
+
+  const handleAssignDrunk = (playerId: string) => {
+    updateGame(assignDrunk(game, playerId))
+    setIsAssigningDrunk(false)
   }
 
   const handleNightPrepContinue = () => {
@@ -928,9 +935,6 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
     return (
       <div className='relative'>
         <HistoryView game={game} onClose={() => setShowHistory(false)} />
-        <div className='fixed top-4 right-4 z-50'>
-          <LanguagePicker variant='floating' />
-        </div>
       </div>
     )
   }
@@ -948,9 +952,6 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
           onSelectRole={(roleId) => setSelectedLibraryRoleId(roleId)}
           onDeselectRole={() => setSelectedLibraryRoleId(null)}
         />
-        <div className='fixed top-4 right-4 z-50'>
-          <LanguagePicker variant='floating' />
-        </div>
       </div>
     )
   }
@@ -972,9 +973,6 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
             setShowHistory(true)
           }}
         />
-        <div className='fixed top-4 right-4 z-50'>
-          <LanguagePicker variant='floating' />
-        </div>
       </div>
     )
   }
@@ -983,21 +981,33 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
     switch (screen.type) {
       case 'night_prep':
         return (
-          <NightPrepScreen
-            game={game}
-            state={state}
-            items={pendingNightPrepItems}
-            completedItems={completedNightPrepItems}
-            onOpenSetup={handleOpenNightPrepAction}
-            onOpenPlayer={(playerId) => {
-              const player = getPlayer(state, playerId)
-              if (!player) return
-              setGrimoireIntent({ view: 'player_detail', player })
-              setShowGrimoire(true)
-            }}
-            onSwapPlayers={handleSwapPlayers}
-            onContinue={handleNightPrepContinue}
-          />
+          <>
+            <NightPrepScreen
+              state={state}
+              needsDrunk={needsDrunkAssigned(game)}
+              nightHasBegun={hasNightBegun(game)}
+              onAssignDrunk={() => setIsAssigningDrunk(true)}
+              items={pendingNightPrepItems}
+              completedItems={completedNightPrepItems}
+              onOpenSetup={handleOpenNightPrepAction}
+              onOpenPlayer={(playerId) => {
+                const player = getPlayer(state, playerId)
+                if (!player) return
+                setGrimoireIntent({ view: 'player_detail', player })
+                setShowGrimoire(true)
+              }}
+              onSwapPlayers={handleSwapPlayers}
+              onContinue={handleNightPrepContinue}
+            />
+            {isAssigningDrunk && (
+              <AssignDrunkSheet
+                players={state.players}
+                currentDrunkId={getDrunkPlayer(state)?.id}
+                onAssign={handleAssignDrunk}
+                onClose={() => setIsAssigningDrunk(false)}
+              />
+            )}
+          </>
         )
 
       case 'night_prep_action': {
@@ -1119,6 +1129,11 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
             }}
             onOpenNightFollowUp={handleOpenNightFollowUp}
             onStartDay={handleStartDay}
+            onEditSetup={
+              state.round === 1 && completedNightPrepItems.length > 0
+                ? () => setScreen({ type: 'night_prep' })
+                : undefined
+            }
             onMainMenu={onMainMenu}
             onShowRoleCard={handleShowRoleCard}
             onEditEffects={handleOpenEditEffects}
@@ -1361,14 +1376,19 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
         {renderScreen()}
       </PlayerFacingContext.Provider>
 
-      {/* Floating Language Toggle */}
-      <div className='fixed top-4 right-4 z-50'>
-        <LanguagePicker variant='floating' />
-      </div>
-
       {/* Floating storyteller tools */}
       {showFloatingButtons && (
         <div className='fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-50 flex flex-col gap-2'>
+          {screen.type === 'night_prep_action' && (
+            <button
+              onClick={() => setScreen({ type: 'night_prep' })}
+              className='w-12 h-12 rounded-full bg-grimoire-dark/90 border border-mystic-gold/40 text-mystic-gold flex items-center justify-center shadow-lg'
+              title={t.game.backToSetup}
+              aria-label={t.game.backToSetup}
+            >
+              <Icon name='arrowLeft' size='md' />
+            </button>
+          )}
           {screen.type === 'night_action' && (
             <button
               onClick={handleNightActionSkip}
@@ -1448,18 +1468,19 @@ const NIGHT_PREP_PREPARED_ACTION_ROLE_IDS = new Set([
   'imp',
 ])
 
-function hasPendingNightPrep(game: Game): boolean {
+function shouldShowNightPrep(game: Game): boolean {
   if (getCurrentState(game).phase !== 'night') return false
   if (getCurrentState(game).round !== 1) return false
 
-  return getPendingNightPrepItems(game).length > 0
+  // Always the first stop after the deal, even with nothing to decide.
+  return !hasNightBegun(game)
 }
 
 function getNightEntryScreen(game: Game): Screen {
   const state = getCurrentState(game)
 
   if (state.phase !== 'night') return { type: 'day' }
-  if (hasPendingNightPrep(game)) {
+  if (shouldShowNightPrep(game)) {
     return { type: 'night_prep' }
   }
   return { type: 'night_dashboard' }
@@ -1516,7 +1537,7 @@ function getPendingNightPrepItems(game: Game): NightPrepItem[] {
 
   return state.players.flatMap<NightPrepItem>((player) => {
     const role = getRole(player.roleId)
-    if (!role) return []
+    if (!role || hasBeenTold(game, player, role.id)) return []
     if (
       shouldUseNightPrepSetupAction(role.id) &&
       !hasRecordedSetupAction(game, player.id, role.id)
@@ -1549,8 +1570,25 @@ function getCompletedNightPrepItems(
   t: Translations,
 ): NightPrepSummaryItem[] {
   const state = getCurrentState(game)
+  const drunk = getDrunkPlayer(state)
+  const drunkItems: NightPrepSummaryItem[] = drunk
+    ? [
+        {
+          playerId: drunk.id,
+          playerName: drunk.name,
+          roleId: 'drunk',
+          roleIcon: 'beer',
+          details: [
+            interpolate(t.game.drunkBelieves, {
+              role: getRoleName(drunk.roleId, language),
+            }),
+          ],
+          lockedReason: canMoveDrunk(game) ? undefined : t.game.drunkLocked,
+        },
+      ]
+    : []
 
-  return state.players.flatMap<NightPrepSummaryItem>((player) => {
+  const roleItems = state.players.flatMap<NightPrepSummaryItem>((player) => {
     const role = getRole(player.roleId)
     if (!role) return []
 
@@ -1580,6 +1618,30 @@ function getCompletedNightPrepItems(
           },
         ]
       }
+    }
+
+    if (role.id === 'evil_twin') {
+      const link = player.effects.find(
+        (effect) => effect.type === 'evil_twin_link' && effect.data?.isEvilTwin,
+      )
+      const twin = getPlayer(state, String(link?.data?.counterpartId))
+      if (!twin) return []
+      const bothWaiting = [player, twin].every((candidate) =>
+        candidate.effects.some(
+          (effect) => effect.type === 'evil_twin_reveal_pending',
+        ),
+      )
+
+      return [
+        {
+          playerId: player.id,
+          playerName: player.name,
+          roleId: role.id,
+          roleIcon: role.icon,
+          details: [twin.name],
+          lockedReason: bothWaiting ? undefined : t.game.alreadyTold,
+        },
+      ]
     }
 
     if (!NIGHT_PREP_PREPARED_ACTION_ROLE_IDS.has(role.id)) return []
@@ -1666,6 +1728,16 @@ function getCompletedNightPrepItems(
       },
     ]
   })
+
+  return [
+    ...drunkItems,
+    ...roleItems.map((item) => {
+      const player = getPlayer(state, item.playerId)
+      return player && hasBeenTold(game, player, item.roleId)
+        ? { ...item, lockedReason: t.game.alreadyTold }
+        : item
+    }),
+  ]
 }
 
 function getInitialScreen(game: Game): Screen {

@@ -42,6 +42,7 @@ import { getPreparedNightActionData } from '../../lib/game'
 import {
   getFalseInfoMode,
   shouldForceFalseInfo,
+  canReusePreparedInfo,
 } from '../../lib/roles/runtime-helpers'
 
 // ============================================================================
@@ -95,6 +96,7 @@ type PreparedInfoRoleData = {
   targetId?: string
   shownRoleId?: string
   malfunctioned?: boolean
+  falseInfoMode?: 'malfunction' | 'vortox' | null
 }
 
 export function InfoRoleNightAction({
@@ -108,26 +110,32 @@ export function InfoRoleNightAction({
   const { t, language } = useI18n()
   const roleT = getRoleTranslations(config.roleId, language)
   const labels = config.getLabels(roleT)
-  const preparedData =
-    mode === 'night'
-      ? getPreparedNightActionData<PreparedInfoRoleData>(
-          game,
-          player.id,
-          config.roleId,
-        )
-      : null
+  const savedData = getPreparedNightActionData<PreparedInfoRoleData>(
+    game,
+    player.id,
+    config.roleId,
+  )
+  const preparedData = mode === 'night' ? savedData : null
+  const editedData = mode === 'prepare' ? savedData : null
   const [phase, setPhase] = useState<Phase>(
     mode === 'prepare' ? 'select_players' : 'step_list',
   )
-  const [selectedPlayers, setSelectedPlayers] = useState<string[]>([])
-  const [selectedTargetPlayer, setSelectedTargetPlayer] = useState<string | null>(null)
-  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null)
+  const [selectedPlayers, setSelectedPlayers] = useState<string[]>(
+    editedData?.shownPlayers ?? [],
+  )
+  const [selectedTargetPlayer, setSelectedTargetPlayer] = useState<string | null>(
+    editedData?.targetId ?? null,
+  )
+  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(
+    editedData?.shownRoleId ?? null,
+  )
   const [selectPlayersDone, setSelectPlayersDone] = useState(false)
   const [malfunctionConfigDone, setMalfunctionConfigDone] = useState(false)
 
   const falseInfoMode = getFalseInfoMode(state, player)
   const falseInfo = shouldForceFalseInfo(state, player)
-  const shouldUsePreparedData = Boolean(preparedData && !falseInfo)
+  // Poison since then makes true info wrong to show, and the other way round.
+  const shouldUsePreparedData = canReusePreparedInfo(preparedData, falseInfoMode)
   const allPlayers = state.players
 
   // Annotation to highlight the current player in the picker
@@ -341,6 +349,7 @@ export function InfoRoleNightAction({
               targetId: fallbackTargetPlayer,
               shownRoleId: selectedRoleId,
               malfunctioned: true,
+              falseInfoMode,
             },
           },
         ],
@@ -368,6 +377,7 @@ export function InfoRoleNightAction({
             playerId: player.id,
             action: 'no_target',
             ...(falseInfo ? { malfunctioned: true } : {}),
+            falseInfoMode,
           },
         },
       ],
@@ -405,6 +415,7 @@ export function InfoRoleNightAction({
             targetId: selectedTargetPlayer,
             shownRoleId: selectedRoleId,
             ...(falseInfo ? { malfunctioned: true } : {}),
+            falseInfoMode,
           },
         },
       ],

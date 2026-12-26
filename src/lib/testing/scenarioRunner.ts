@@ -162,7 +162,6 @@ export function runScenario(spec: ScenarioSpec): ScenarioContext {
           current.systemStepId as
             | 'minion_info'
             | 'demon_info'
-            | 'demon_bluffs'
             | 'demon_creation_deaths'
             | undefined,
         )
