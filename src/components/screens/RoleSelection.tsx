@@ -16,41 +16,63 @@ import {
   generateRolePools,
   selectPresetPools,
 } from '../../lib/scripts/generator'
+import { addDrunkCover, canBeDrunk } from '../../lib/scripts/drunk'
+import { getRoleTeamId } from '../../lib/identity'
 import { getTeam, TeamId } from '../../lib/teams'
 import {
   useI18n,
   interpolate,
   getRoleName,
-  getRoleDescription,
 } from '../../lib/i18n'
-import { Button, Icon, Badge, BackButton } from '../atoms'
+import {
+  Button,
+  Icon,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogTitle,
+} from '../atoms'
+import { RoleCard } from '../items/RoleCard'
 import { ScreenFooter } from '../layouts/ScreenFooter'
+import { SetupHeader } from '../layouts/SetupHeader'
 import { cn } from '../../lib/utils'
 
 type Props = {
   players: string[]
   scriptId: ScriptId
+  initialSelectedRoles?: string[]
   onNext: (selectedRoles: string[]) => void
+  onManualAssign: (selectedRoles: string[]) => void
   onBack: () => void
 }
 
-const TEAM_ORDER: TeamId[] = ['townsfolk', 'outsider', 'minion', 'demon']
+const TEAM_ORDER: TeamId[] = ['demon', 'minion', 'outsider', 'townsfolk']
 
 type SelectionMode = 'generate' | 'manual'
 
-export function RoleSelection({ players, scriptId, onNext, onBack }: Props) {
+export function RoleSelection({
+  players,
+  scriptId,
+  initialSelectedRoles = [],
+  onNext,
+  onManualAssign,
+  onBack,
+}: Props) {
   const { t, language } = useI18n()
   const script = getScript(scriptId) ?? getScript('custom')!
   const isCustomMode = !script.enforceDistribution
-  const defaultDemonRoleId =
-    script.roles.find((roleId) => ROLES[roleId]?.team === 'demon') ?? null
 
   // ── State ──────────────────────────────────────────────────────────
   const [roleCounts, setRoleCounts] = useState<Record<string, number>>(() => {
-    return defaultDemonRoleId ? { [defaultDemonRoleId]: 1 } : {}
+    const counts: Record<string, number> = {}
+    for (const roleId of initialSelectedRoles) {
+      counts[roleId] = (counts[roleId] ?? 0) + 1
+    }
+    return counts
   })
   const [mode, setMode] = useState<SelectionMode>(
-    isCustomMode ? 'manual' : 'generate',
+    // Coming back with roles already picked: show them.
+    isCustomMode || initialSelectedRoles.length > 0 ? 'manual' : 'generate',
   )
   const [selectedPreset, setSelectedPreset] =
     useState<GeneratorPreset>('interesting')
@@ -65,15 +87,33 @@ export function RoleSelection({ players, scriptId, onNext, onBack }: Props) {
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const totalRoles = Object.values(roleCounts).reduce((a, b) => a + b, 0)
+  // The Drunk isn't dealt, so an extra Townsfolk is picked in their place.
+  const hasDrunk = (roleCounts.drunk ?? 0) > 0
+  const requiredRoles = players.length + (hasDrunk ? 1 : 0)
+
+  const generatePresetPools = useCallback(() => {
+    const pools = selectPresetPools(generateRolePools(script, players.length))
+    if (!pools) {
+      setPresetPools(null)
+      return
+    }
+    const withCover = (pool: GeneratedPool): GeneratedPool => ({
+      ...pool,
+      roles: addDrunkCover(pool.roles, script.roles),
+    })
+    setPresetPools({
+      simple: withCover(pools.simple),
+      interesting: withCover(pools.interesting),
+      chaotic: withCover(pools.chaotic),
+    })
+  }, [script, players.length])
 
   // Auto-generate pools when entering generate mode
   useEffect(() => {
     if (mode === 'generate' && !presetPools && !isCustomMode) {
-      const pools = generateRolePools(script, players.length)
-      const selected = selectPresetPools(pools)
-      setPresetPools(selected)
+      generatePresetPools()
     }
-  }, [mode, presetPools, isCustomMode, script, players.length])
+  }, [mode, presetPools, isCustomMode, generatePresetPools])
 
   // ── Computed ───────────────────────────────────────────────────────
 
@@ -90,8 +130,11 @@ export function RoleSelection({ players, scriptId, onNext, onBack }: Props) {
         )[]
       },
     )
-    return applyDistributionModifiers(base, modifiers)
-  }, [players.length, roleCounts])
+    const adjusted = applyDistributionModifiers(base, modifiers)
+    return hasDrunk
+      ? { ...adjusted, townsfolk: adjusted.townsfolk + 1 }
+      : adjusted
+  }, [players.length, roleCounts, hasDrunk])
 
   // Roles for this script, grouped by team
   const rolesByTeam = useMemo(() => {
@@ -104,7 +147,7 @@ export function RoleSelection({ players, scriptId, onNext, onBack }: Props) {
     for (const roleId of script.roles) {
       const role = ROLES[roleId]
       if (role) {
-        result[role.team].push(role)
+        result[getRoleTeamId(role) ?? 'townsfolk'].push(role)
       }
     }
     return result
@@ -121,19 +164,21 @@ export function RoleSelection({ players, scriptId, onNext, onBack }: Props) {
     for (const [roleId, count] of Object.entries(roleCounts)) {
       const role = ROLES[roleId as keyof typeof ROLES]
       if (role) {
-        counts[role.team] += count
+        counts[getRoleTeamId(role) ?? 'townsfolk'] += count
       }
     }
     return counts
   }, [roleCounts])
 
   const demonCount = teamCounts.demon
+  const hasReachedPlayerCap = totalRoles >= requiredRoles
 
   // ── Handlers ───────────────────────────────────────────────────────
 
   const toggleRole = (roleId: string) => {
     const current = roleCounts[roleId] ?? 0
     if (current === 0) {
+      if (hasReachedPlayerCap) return
       setRoleCounts({ ...roleCounts, [roleId]: 1 })
     } else {
       const newCounts = { ...roleCounts }
@@ -143,6 +188,8 @@ export function RoleSelection({ players, scriptId, onNext, onBack }: Props) {
   }
 
   const incrementRole = (roleId: string) => {
+    // There's only ever one Drunk.
+    if (hasReachedPlayerCap || roleId === 'drunk') return
     setRoleCounts({
       ...roleCounts,
       [roleId]: (roleCounts[roleId] ?? 0) + 1,
@@ -160,12 +207,6 @@ export function RoleSelection({ players, scriptId, onNext, onBack }: Props) {
     }
   }
 
-  const regenerate = useCallback(() => {
-    const pools = generateRolePools(script, players.length)
-    const selected = selectPresetPools(pools)
-    setPresetPools(selected)
-  }, [script, players.length])
-
   const applyGeneratedPool = (pool: GeneratedPool, presetName: string) => {
     const newCounts: Record<string, number> = {}
     for (const roleId of pool.roles) {
@@ -180,36 +221,30 @@ export function RoleSelection({ players, scriptId, onNext, onBack }: Props) {
     toastTimeoutRef.current = setTimeout(() => setAppliedToast(null), 3000)
   }
 
-  const handleNext = () => {
-    const selectedRoles: string[] = []
-    for (const [roleId, count] of Object.entries(roleCounts)) {
-      for (let i = 0; i < count; i++) {
-        selectedRoles.push(roleId)
-      }
-    }
-    onNext(selectedRoles)
-  }
+  // Every seat is filled, but the mix can't be played.
+  const poolProblem = !hasReachedPlayerCap
+    ? null
+    : demonCount < 1
+      ? t.newGame.needAtLeastDemon
+      : hasDrunk && !Object.keys(roleCounts).some(canBeDrunk)
+        ? t.newGame.needTownsfolkForDrunk
+        : null
+  const canProceed = totalRoles === requiredRoles && !poolProblem
 
-  const canProceed = totalRoles >= players.length && demonCount >= 1
+  const proceed = (next: Props['onNext']) => {
+    if (!canProceed) return
+    next(
+      Object.entries(roleCounts).flatMap(([roleId, count]) =>
+        Array.from({ length: count }, () => roleId),
+      ),
+    )
+  }
 
   // ── Render ─────────────────────────────────────────────────────────
 
   return (
     <div className='min-h-app bg-gradient-to-b from-grimoire-purple via-grimoire-dark to-grimoire-darker flex flex-col'>
-      {/* Header */}
-      <div className='sticky top-0 z-10 bg-grimoire-dark/95 backdrop-blur-sm border-b border-mystic-gold/20 px-4 py-3'>
-        <div className='flex items-center gap-3 max-w-lg mx-auto'>
-          <BackButton onClick={onBack} />
-          <div className='flex-1'>
-            <h1 className='font-tarot text-lg text-parchment-100 tracking-wider uppercase'>
-              {t.newGame.step2Title}
-            </h1>
-            <p className='text-xs text-parchment-500'>
-              {t.newGame.step2Subtitle}
-            </p>
-          </div>
-        </div>
-      </div>
+      <SetupHeader title={t.newGame.step2Title} step={2} onBack={onBack} />
 
       {/* Mode Switcher (script-based only) */}
       {!isCustomMode && (
@@ -252,33 +287,25 @@ export function RoleSelection({ players, scriptId, onNext, onBack }: Props) {
         <DistributionTracker
           recommended={recommended}
           teamCounts={teamCounts}
+          allSeatsFilled={hasReachedPlayerCap}
         />
       )}
 
-      {/* Warnings */}
-      {totalRoles > 0 && (totalRoles < players.length || demonCount < 1) && (
-        <div className='px-4 py-2 bg-mystic-crimson/20 border-b border-red-500/30'>
-          <div className='max-w-lg mx-auto space-y-1'>
-            {totalRoles < players.length && (
-              <div className='flex items-center gap-2 text-red-300 text-xs'>
-                <Icon name='alertTriangle' size='sm' />
-                {interpolate(t.newGame.needAtLeastRoles, {
-                  count: players.length,
-                })}
-              </div>
-            )}
-            {demonCount < 1 && (
-              <div className='flex items-center gap-2 text-red-300 text-xs'>
-                <Icon name='alertTriangle' size='sm' />
-                {t.newGame.needAtLeastDemon}
-              </div>
-            )}
-          </div>
+      {mode === 'manual' && hasDrunk && (
+        <div className='px-4 py-2 bg-white/[0.03] border-b border-white/10'>
+          <p className='max-w-lg mx-auto flex items-start gap-2 text-xs leading-relaxed text-parchment-300'>
+            <Icon
+              name='beer'
+              size='sm'
+              className='shrink-0 mt-0.5 text-mystic-gold/80'
+            />
+            {t.newGame.drunkExtraInfo}
+          </p>
         </div>
       )}
 
       {/* Content */}
-      <div className='flex-1 overflow-y-auto relative'>
+      <div data-role-scroller className='flex-1 overflow-y-auto relative'>
         {/* Applied toast */}
         {appliedToast && (
           <div className='sticky top-0 z-20 px-4 pt-2 pb-0 animate-toast-in'>
@@ -307,7 +334,7 @@ export function RoleSelection({ players, scriptId, onNext, onBack }: Props) {
             selectedPreset={selectedPreset}
             onSelectPreset={setSelectedPreset}
             onApply={applyGeneratedPool}
-            onRegenerate={regenerate}
+            onRegenerate={generatePresetPools}
             language={language}
           />
         ) : (
@@ -321,68 +348,100 @@ export function RoleSelection({ players, scriptId, onNext, onBack }: Props) {
             onToggle={toggleRole}
             onIncrement={incrementRole}
             onDecrement={decrementRole}
+            hasReachedPlayerCap={hasReachedPlayerCap}
           />
         )}
       </div>
 
-      {/* Footer */}
-      <ScreenFooter>
-        {/* Team completion dots */}
-        {recommended && totalRoles > 0 && (
-          <div className='flex justify-center gap-3 mb-2.5'>
-            {TEAM_ORDER.map((teamId) => {
-              const team = getTeam(teamId)
-              const target = recommended[teamId]
-              const current = teamCounts[teamId]
-              const isMatch = current === target
-              const isOver = current > target
-              return (
-                <div key={teamId} className='flex items-center gap-1'>
-                  <div
-                    className={cn(
-                      'w-2 h-2 rounded-full transition-all duration-300',
-                      isMatch
-                        ? 'bg-green-400 shadow-[0_0_6px_rgba(74,222,128,0.5)]'
-                        : isOver
-                          ? 'bg-amber-400'
-                          : current > 0
-                            ? team.colors.text.replace('text-', 'bg-')
-                            : 'bg-white/20',
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'text-[10px] tabular-nums font-medium',
-                      isMatch
-                        ? 'text-green-400'
-                        : isOver
-                          ? 'text-amber-400'
-                          : 'text-parchment-500',
-                    )}
-                  >
-                    {current}/{target}
-                  </span>
-                </div>
-              )
-            })}
+      {/* Footer: progress until the pool is ready, then the actions.
+          While generating, "Use this pool" is the action, so no progress. */}
+      {canProceed ? (
+        <ScreenFooter>
+          <div className='flex flex-col gap-2 animate-toast-in motion-reduce:animate-none'>
+            <Button
+              onClick={() => proceed(onNext)}
+              fullWidth
+              variant='gold'
+              className='px-3'
+            >
+              {t.newGame.nextAssignRoles}
+              <Icon name='arrowRight' size='sm' className='shrink-0' />
+            </Button>
+            <Button
+              onClick={() => proceed(onManualAssign)}
+              fullWidth
+              variant='ghost'
+              className='h-11 px-3 text-parchment-300'
+            >
+              <Icon name='bookUser' size='sm' className='shrink-0' />
+              {t.newGame.assignInGrimoire}
+            </Button>
           </div>
-        )}
-        <Button
-          onClick={handleNext}
-          disabled={!canProceed}
-          fullWidth
-          size='lg'
-          variant='gold'
-        >
-          {t.newGame.nextAssignRoles}
-          <span className='ml-2 opacity-70 font-sans text-sm normal-case'>
-            ({totalRoles}/{players.length})
-          </span>
-          <Icon name='arrowRight' size='md' className='ml-1' />
-        </Button>
-      </ScreenFooter>
+        </ScreenFooter>
+      ) : (
+        mode === 'manual' && (
+          <SelectionProgress
+            count={totalRoles}
+            total={requiredRoles}
+            problem={poolProblem}
+          />
+        )
+      )}
     </div>
   )
+}
+
+// ============================================================================
+// SELECTION PROGRESS (slim footer while roles are still being picked)
+// ============================================================================
+
+type SelectionProgressProps = {
+  count: number
+  total: number
+  /** Every seat is filled but they can't go on: say why. */
+  problem: string | null
+}
+
+function SelectionProgress({
+  count,
+  total,
+  problem,
+}: SelectionProgressProps) {
+  const { t } = useI18n()
+  return (
+    <div className='bg-grimoire-dark/95 border-t border-white/10 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]'>
+      <div className='max-w-lg mx-auto flex items-center gap-3'>
+        <p
+          role='status'
+          className={cn(
+            'shrink-0 text-xs tabular-nums',
+            problem ? 'text-amber-400' : 'text-parchment-400',
+          )}
+        >
+          {problem ??
+            interpolate(t.newGame.selectedOfTotal, { count, total })}
+        </p>
+        <div
+          aria-hidden='true'
+          className='flex-1 h-1 rounded-full bg-white/10 overflow-hidden'
+        >
+          <div
+            className={cn(
+              'h-full origin-left transition-transform duration-300 motion-reduce:transition-none',
+              problem ? 'bg-amber-400' : 'bg-mystic-gold/70',
+            )}
+            style={{ transform: `scaleX(${Math.min(1, count / total)})` }}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Whether a team's count departs from the recommended split. Falling short
+ *  only counts once every seat is filled; before that they're still picking. */
+function isOffSplit(count: number, target: number, allSeatsFilled: boolean) {
+  return count > target || (allSeatsFilled && count < target)
 }
 
 // ============================================================================
@@ -392,11 +451,13 @@ export function RoleSelection({ players, scriptId, onNext, onBack }: Props) {
 type DistributionTrackerProps = {
   recommended: Record<TeamId, number>
   teamCounts: Record<TeamId, number>
+  allSeatsFilled: boolean
 }
 
 function DistributionTracker({
   recommended,
   teamCounts,
+  allSeatsFilled,
 }: DistributionTrackerProps) {
   return (
     <div className='bg-white/[0.03] border-b border-white/10'>
@@ -406,7 +467,7 @@ function DistributionTracker({
           const target = recommended[teamId]
           const current = teamCounts[teamId]
           const isMatch = current === target
-          const isOver = current > target
+          const isOff = isOffSplit(current, target, allSeatsFilled)
 
           return (
             <div key={teamId} className='flex items-center gap-1.5'>
@@ -417,7 +478,7 @@ function DistributionTracker({
                   'transition-colors',
                   isMatch
                     ? 'text-green-400'
-                    : isOver
+                    : isOff
                       ? 'text-amber-400'
                       : team.colors.text,
                 )}
@@ -427,7 +488,7 @@ function DistributionTracker({
                   'text-sm font-bold tabular-nums transition-colors',
                   isMatch
                     ? 'text-green-400'
-                    : isOver
+                    : isOff
                       ? 'text-amber-400'
                       : current > 0
                         ? 'text-parchment-200'
@@ -525,7 +586,7 @@ function GenerateView({
     for (const roleId of activePool.roles) {
       const role = ROLES[roleId]
       if (role) {
-        groups[role.team].push(roleId)
+        groups[getRoleTeamId(role) ?? 'townsfolk'].push(roleId)
       }
     }
     return groups
@@ -697,6 +758,7 @@ type ManualRoleGridProps = {
   onToggle: (roleId: string) => void
   onIncrement: (roleId: string) => void
   onDecrement: (roleId: string) => void
+  hasReachedPlayerCap: boolean
 }
 
 function ManualRoleGrid({
@@ -709,7 +771,18 @@ function ManualRoleGrid({
   onToggle,
   onIncrement,
   onDecrement,
+  hasReachedPlayerCap,
 }: ManualRoleGridProps) {
+  const { t } = useI18n()
+  // Kept after closing, so the card doesn't vanish mid-animation.
+  const [infoRoleId, setInfoRoleId] = useState<string | null>(null)
+  const [isInfoOpen, setIsInfoOpen] = useState(false)
+
+  const showInfo = (roleId: string) => {
+    setInfoRoleId(roleId)
+    setIsInfoOpen(true)
+  }
+
   return (
     <>
       {TEAM_ORDER.map((teamId) => {
@@ -728,10 +801,28 @@ function ManualRoleGrid({
             language={language}
             onToggle={onToggle}
             onIncrement={onIncrement}
+            onShowInfo={showInfo}
             onDecrement={onDecrement}
+            hasReachedPlayerCap={hasReachedPlayerCap}
           />
         )
       })}
+      <Dialog open={isInfoOpen} onOpenChange={setIsInfoOpen}>
+        <DialogContent className='sm:mx-auto' aria-describedby={undefined}>
+          {infoRoleId && (
+            <>
+              <DialogTitle className='sr-only'>
+                {interpolate(t.newGame.aboutRole, {
+                  role: getRoleName(infoRoleId, language),
+                })}
+              </DialogTitle>
+              <DialogBody className='pt-6'>
+                <RoleCard roleId={infoRoleId} />
+              </DialogBody>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   )
 }
@@ -749,8 +840,10 @@ type TeamSectionProps = {
   isCustomMode: boolean
   language: Language
   onToggle: (roleId: string) => void
+  onShowInfo: (roleId: string) => void
   onIncrement: (roleId: string) => void
   onDecrement: (roleId: string) => void
+  hasReachedPlayerCap: boolean
 }
 
 function TeamSection({
@@ -762,8 +855,10 @@ function TeamSection({
   isCustomMode,
   language,
   onToggle,
+  onShowInfo,
   onIncrement,
   onDecrement,
+  hasReachedPlayerCap,
 }: TeamSectionProps) {
   const { t } = useI18n()
   const team = getTeam(teamId)
@@ -773,179 +868,223 @@ function TeamSection({
     return t.teams[key]?.name ?? tid
   }
 
-  const isMatch =
-    recommendedCount !== null && teamCount === recommendedCount
-  const isOver =
-    recommendedCount !== null && teamCount > recommendedCount
+  // Custom scripts don't enforce the split, so their sections never "finish".
+  const isComplete =
+    !isCustomMode && recommendedCount !== null && teamCount === recommendedCount
+  const isOff =
+    recommendedCount !== null &&
+    isOffSplit(teamCount, recommendedCount, hasReachedPlayerCap)
+
+  const [isOpen, setIsOpen] = useState(!isComplete)
+  const sectionRef = useRef<HTMLElement>(null)
+
+  // Close once the team is complete, after a beat so the pick is seen to
+  // register. Reopen if it stops being complete: a role was removed, or
+  // another pick (like the Baron) changed the target.
+  useEffect(() => {
+    if (!isComplete) {
+      setIsOpen(true)
+      return
+    }
+    const timer = setTimeout(() => {
+      // If they'd scrolled into this section, bring its header back into
+      // view, or closing it would drop them somewhere further down the list.
+      const section = sectionRef.current
+      const scroller = section?.closest('[data-role-scroller]')
+      if (section && scroller) {
+        const above =
+          section.getBoundingClientRect().top -
+          scroller.getBoundingClientRect().top
+        if (above < 0) scroller.scrollTop += above
+      }
+      setIsOpen(false)
+    }, 450)
+    return () => clearTimeout(timer)
+  }, [isComplete])
+
+  const picks = roles
+    .filter((role) => roleCounts[role.id] > 0)
+    .map((role) => {
+      const name = getRoleName(role.id, language)
+      const count = roleCounts[role.id]
+      return count > 1 ? `${name} ×${count}` : name
+    })
+    .join(', ')
 
   return (
-    <div>
+    <section ref={sectionRef}>
       {/* Sticky Team Header */}
-      <div className='sticky top-0 z-[5] bg-grimoire-dark/95 backdrop-blur-sm border-b border-white/[0.06] px-4 py-2'>
-        <div className='max-w-lg mx-auto flex items-center gap-2'>
-          <Icon name={team.icon} size='sm' className={team.colors.text} />
-          <span
-            className={cn(
-              'text-xs font-tarot tracking-wider uppercase',
-              team.colors.text,
-            )}
-          >
-            {getTeamName(teamId)}
-          </span>
-          {teamCount > 0 && (
-            <Badge
-              variant={teamId}
-              className='text-[10px] px-1.5 py-0 ml-auto'
+      <h2 className='sticky top-0 z-[5] bg-grimoire-dark/95 backdrop-blur-sm border-b border-white/[0.06]'>
+        <button
+          type='button'
+          onClick={() => setIsOpen((open) => !open)}
+          aria-expanded={isOpen}
+          className='w-full px-4 py-2 min-h-11 touch-manipulation'
+        >
+          <span className='max-w-lg mx-auto flex items-center gap-x-2 gap-y-1 max-[369px]:flex-wrap'>
+            <Icon
+              name={team.icon}
+              size='sm'
+              className={cn('shrink-0', team.colors.text)}
+            />
+            <span
+              className={cn(
+                'shrink-0 text-xs font-tarot tracking-wider uppercase',
+                team.colors.text,
+              )}
+            >
+              {getTeamName(teamId)}
+            </span>
+            <span className='flex-1 min-w-0 text-left text-xs leading-relaxed text-parchment-400 max-[369px]:order-last max-[369px]:basis-full max-[369px]:empty:hidden'>
+              {!isOpen && picks}
+            </span>
+            <span
+              className={cn(
+                'ml-auto shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums',
+                isOff
+                  ? 'bg-amber-400/15 text-amber-300'
+                  : isComplete
+                    ? 'bg-green-400/15 text-green-300'
+                    : 'bg-white/10 text-parchment-300',
+              )}
             >
               {teamCount}
-              {recommendedCount !== null && (
-                <span className='opacity-60'>/{recommendedCount}</span>
+              {recommendedCount !== null && `/${recommendedCount}`}
+            </span>
+            <Icon
+              name='chevronDown'
+              size='sm'
+              className={cn(
+                'shrink-0 text-parchment-500 transition-transform duration-200 motion-reduce:transition-none',
+                isOpen && 'rotate-180',
               )}
-            </Badge>
-          )}
-          {isMatch && (
-            <Icon
-              name='check'
-              size='xs'
-              className='text-green-400 ml-auto'
             />
-          )}
-          {isOver && (
-            <Icon
-              name='alertTriangle'
-              size='xs'
-              className='text-amber-400 ml-auto'
-            />
-          )}
-        </div>
-      </div>
+          </span>
+        </button>
+      </h2>
 
-      {/* Role Grid */}
-      <div className='px-4 pt-3 pb-4'>
-        <div className='max-w-lg mx-auto grid grid-cols-2 gap-2.5'>
-          {roles.map((role) => (
-            <RoleCard
-              key={role.id}
-              role={role}
-              team={team}
-              count={roleCounts[role.id] ?? 0}
-              isCustomMode={isCustomMode}
-              language={language}
-              onToggle={() => onToggle(role.id)}
-              onIncrement={() => onIncrement(role.id)}
-              onDecrement={() => onDecrement(role.id)}
-            />
-          ))}
+      {/* Role Grid. Hidden rather than unmounted, so closing can animate. */}
+      <div
+        className={cn(
+          'grid transition-[grid-template-rows,visibility] duration-200 motion-reduce:transition-none',
+          isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] invisible',
+        )}
+      >
+        <div className='min-h-0 overflow-hidden'>
+          <div className='px-3 pt-3 pb-4'>
+            <div className='max-w-lg mx-auto grid grid-cols-1 min-[370px]:grid-cols-2 gap-2 items-start'>
+              {roles.map((role) => (
+                <RoleTile
+                  key={role.id}
+                  role={role}
+                  name={getRoleName(role.id, language)}
+                  team={team}
+                  count={roleCounts[role.id] ?? 0}
+                  isCustomMode={isCustomMode}
+                  onToggle={() => onToggle(role.id)}
+                  onShowInfo={() => onShowInfo(role.id)}
+                  onIncrement={() => onIncrement(role.id)}
+                  onDecrement={() => onDecrement(role.id)}
+                  canAdd={
+                    !hasReachedPlayerCap || (roleCounts[role.id] ?? 0) > 0
+                  }
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   )
 }
 
 // ============================================================================
-// ROLE CARD
+// ROLE TILE (tap to select, info button opens the full character card)
 // ============================================================================
 
-type RoleCardProps = {
+type RoleTileProps = {
   role: RoleDefinition
+  name: string
   team: ReturnType<typeof getTeam>
   count: number
   isCustomMode: boolean
-  language: Language
   onToggle: () => void
+  onShowInfo: () => void
   onIncrement: () => void
   onDecrement: () => void
+  canAdd: boolean
 }
 
-function RoleCard({
+function RoleTile({
   role,
+  name,
   team,
   count,
   isCustomMode,
-  language,
   onToggle,
+  onShowInfo,
   onIncrement,
   onDecrement,
-}: RoleCardProps) {
+  canAdd,
+}: RoleTileProps) {
+  const { t } = useI18n()
   const isSelected = count > 0
-  const desc = getRoleDescription(role.id, language)
+  const isBlocked = !isSelected && !canAdd
 
   return (
-    <button
-      type='button'
-      onClick={onToggle}
+    <div
       className={cn(
-        'rounded-xl border-2 transition-all relative flex flex-col',
+        'rounded-xl border transition-colors min-w-0',
         isSelected
-          ? cn(
-              team.colors.cardBorder,
-              'bg-gradient-to-b from-white/10 to-white/5',
-            )
-          : 'border-white/10 bg-white/5 hover:bg-white/[0.08]',
+          ? cn(team.colors.cardBorder, 'bg-white/10')
+          : 'border-white/10 bg-white/5',
       )}
-      style={
-        isSelected
-          ? {
-              boxShadow: `0 0 16px ${team.colors.cardGlow}, inset 0 1px 0 rgba(255,255,255,0.06)`,
-            }
-          : undefined
-      }
     >
-      {/* Card body */}
-      <div className='px-3 pt-4 pb-3 text-center flex-1'>
-        {/* Selected checkmark */}
-        {isSelected && (
-          <div className='absolute top-2 right-2'>
-            <div
-              className={cn(
-                'w-5 h-5 rounded-full flex items-center justify-center',
-                team.colors.badge,
-              )}
-            >
-              <Icon
-                name='check'
-                size='xs'
-                className={team.colors.badgeText}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Role icon medallion */}
-        <div
+      <div className='flex items-stretch min-h-12'>
+        <button
+          type='button'
+          onClick={onToggle}
+          disabled={isBlocked}
+          aria-pressed={isSelected}
           className={cn(
-            'w-9 h-9 rounded-full flex items-center justify-center mx-auto',
-            isSelected
-              ? team.colors.cardIconBg
-              : 'bg-white/5 border border-white/10',
+            'flex-1 min-w-0 flex items-center gap-2 pl-3 py-2 text-left rounded-l-xl touch-manipulation',
+            isBlocked && 'opacity-40 cursor-not-allowed',
           )}
         >
           <Icon
             name={role.icon}
-            size='md'
-            className={
-              isSelected ? team.colors.text : 'text-parchment-500'
-            }
+            size='sm'
+            className={cn(
+              'shrink-0',
+              isSelected ? team.colors.text : 'text-parchment-500',
+            )}
           />
-        </div>
-        <div
-          className={cn(
-            'text-[11px] font-tarot tracking-wider uppercase mt-2',
-            isSelected ? 'text-parchment-100' : 'text-parchment-300',
-          )}
+          <span
+            className={cn(
+              'min-w-0 text-[13px] leading-tight break-words',
+              isSelected
+                ? 'text-parchment-100 font-medium'
+                : 'text-parchment-300',
+            )}
+          >
+            {name}
+          </span>
+        </button>
+        {/* Still available when the role itself can't be added. */}
+        <button
+          type='button'
+          onClick={onShowInfo}
+          aria-label={interpolate(t.newGame.aboutRole, { role: name })}
+          className='w-10 shrink-0 flex items-center justify-center rounded-r-xl text-parchment-500/70 hover:text-parchment-200 active:bg-white/10 transition-colors touch-manipulation'
         >
-          {getRoleName(role.id, language)}
-        </div>
-        <p className='text-[11px] text-parchment-500 line-clamp-2 mt-1 leading-snug text-left'>
-          {desc}
-        </p>
+          <Icon name='info' size='sm' />
+        </button>
       </div>
 
       {/* +/- Controls (only when selected, only in custom mode) */}
       {isSelected && isCustomMode && (
         <div
           className='flex items-center justify-center gap-2 pt-2 pb-2.5 border-t border-white/10'
-          onClick={(e) => e.stopPropagation()}
         >
           <button
             type='button'
@@ -965,12 +1104,18 @@ function RoleCard({
           <button
             type='button'
             onClick={onIncrement}
-            className='w-6 h-6 flex items-center justify-center text-parchment-400 hover:text-parchment-100 hover:bg-white/10 rounded transition-colors'
+            disabled={!canAdd || role.id === 'drunk'}
+            className={cn(
+              'w-6 h-6 flex items-center justify-center rounded transition-colors',
+              canAdd && role.id !== 'drunk'
+                ? 'text-parchment-400 hover:text-parchment-100 hover:bg-white/10'
+                : 'text-parchment-600 cursor-not-allowed opacity-50',
+            )}
           >
             <Icon name='plus' size='xs' />
           </button>
         </div>
       )}
-    </button>
+    </div>
   )
 }

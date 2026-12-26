@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -407,6 +405,212 @@
   pointer-events: none;
   z-index: 30;
   animation: sealBurst 600ms ease-out var(--burst-delay, 0ms) both;
+}
+
+/* Player count slider — the marks line up with the centre of the 30px handle */
+.player-slider {
+  --stop: calc(15px + (100% - 30px) * var(--fill));
+  display: block;
+  width: 100%;
+  height: 44px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.player-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    rgba(212, 175, 55, 0.7) var(--stop),
+    rgba(255, 255, 255, 0.12) var(--stop)
+  );
+}
+
+.player-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    rgba(212, 175, 55, 0.7) var(--stop),
+    rgba(255, 255, 255, 0.12) var(--stop)
+  );
+}
+
+.player-slider::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -12px;
+  width: 30px;
+  height: 30px;
+  border: 3px solid #14100a;
+  border-radius: 50%;
+  background: #d4af37;
+  box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.6);
+}
+
+.player-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  border: 3px solid #14100a;
+  border-radius: 50%;
+  background: #d4af37;
+  box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.6);
+}
+
+.player-slider:focus-visible {
+  outline: 2px solid rgba(212, 175, 55, 0.7);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* 11 equal columns whose centres sit at the slider's 11 stops */
+.player-slider-marks {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  margin-inline: calc(15px - (100% - 30px) / 20);
+}
+
+/* Drawing a role card — glow builds while it spins, then it bursts open */
+@keyframes cardDrawStage {
+  from {
+    background-color: transparent;
+  }
+}
+
+.card-draw-stage {
+  animation: cardDrawStage 0.35s ease-out both;
+}
+
+@keyframes cardDrawGlow {
+  0%,
+  30% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  100% {
+    opacity: 0.9;
+    transform: scale(1.5);
+  }
+}
+
+.card-draw-glow {
+  position: absolute;
+  width: 26rem;
+  height: 26rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.45), transparent 65%);
+  animation: cardDrawGlow 1.6s ease-in both;
+}
+
+@keyframes cardDrawOpen {
+  0% {
+    transform: perspective(900px) scale(0.92) rotateY(-90deg);
+    filter: brightness(1.45);
+  }
+
+  45% {
+    transform: perspective(900px) scale(1.07) rotateY(16deg);
+    filter: brightness(1.1);
+  }
+
+  70% {
+    transform: perspective(900px) scale(0.99) rotateY(-5deg);
+    filter: brightness(1);
+  }
+
+  100% {
+    transform: perspective(900px) scale(1) rotateY(0);
+    filter: brightness(1);
+  }
+}
+
+.card-draw-open {
+  position: relative;
+  /* Not "both": a leftover filter would keep the card on its own flat layer. */
+  animation: cardDrawOpen 0.9s ease-out backwards;
+}
+
+/* The swing replaces the card's usual entrance. */
+.card-draw-open .animate-card-summon {
+  animation: none;
+}
+
+@keyframes cardDrawFlash {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.2);
+  }
+}
+
+.card-draw-flash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24rem;
+  height: 24rem;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, #fff 0%, var(--draw-color) 30%, transparent 68%);
+  animation: cardDrawFlash 0.8s ease-out both;
+}
+
+@keyframes cardDrawSpark {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.4);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--spark-x)), calc(-50% + var(--spark-y))) scale(0.2);
+  }
+}
+
+.card-draw-spark {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: var(--draw-color);
+  box-shadow: 0 0 12px var(--draw-color);
+  animation: cardDrawSpark 1.1s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+
+/* Held back until the card has landed, so a stray tap can't hide the role. */
+@keyframes cardDrawAfter {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.card-draw-after {
+  animation: cardDrawAfter 0.4s ease-out 0.9s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-draw-open {
+    animation: none;
+  }
+
+  .card-draw-flash,
+  .card-draw-spark {
+    display: none;
+  }
 }
 
 /* Menu item entrance — card-summon-like reveal with upward slide */

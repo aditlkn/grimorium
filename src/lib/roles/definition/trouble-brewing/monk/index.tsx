@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { RoleDefinition } from '../../../types'
+import { RoleDefinition, type NightActionResult } from '../../../types'
 import {
   useI18n,
   interpolate,
@@ -24,9 +24,44 @@ import es from './i18n/es'
 registerRoleTranslations('monk', 'en', en)
 registerRoleTranslations('monk', 'es', es)
 
+export function buildMonkAction(
+  playerId: string,
+  targetId: string,
+  malfunctioning: boolean,
+): NightActionResult {
+  return {
+    entries: [
+      {
+        type: 'night_action',
+        message: [
+          {
+            type: 'i18n',
+            key: 'roles.monk.history.protectedPlayer',
+            params: { player: playerId, target: targetId },
+          },
+        ],
+        data: {
+          roleId: 'monk',
+          playerId,
+          action: 'protect',
+          targetId,
+          ...(malfunctioning ? { malfunctioned: true } : {}),
+        },
+      },
+    ],
+    ...(!malfunctioning && {
+      addEffects: {
+        [targetId]: [
+          { type: 'safe', data: { source: 'monk' }, expiresAt: 'end_of_night' },
+        ],
+      },
+    }),
+  }
+}
+
 const definition: RoleDefinition = {
   id: 'monk',
-  team: 'townsfolk',
+  roleTeam: 'townsfolk',
   icon: 'church',
   nightOrder: 20, // Monk wakes before the Demon
   chaos: 25,
@@ -66,42 +101,7 @@ const definition: RoleDefinition = {
       const target = state.players.find((p) => p.id === selectedTarget)
       if (!target) return
 
-      onComplete({
-        entries: [
-          {
-            type: 'night_action',
-            message: [
-              {
-                type: 'i18n',
-                key: 'roles.monk.history.protectedPlayer',
-                params: {
-                  player: player.id,
-                  target: target.id,
-                },
-              },
-            ],
-            data: {
-              roleId: 'monk',
-              playerId: player.id,
-              action: 'protect',
-              targetId: target.id,
-              ...(malfunctioning ? { malfunctioned: true } : {}),
-            },
-          },
-        ],
-        // When malfunctioning, the safe effect is NOT applied
-        ...(!malfunctioning && {
-          addEffects: {
-            [target.id]: [
-              {
-                type: 'safe',
-                data: { source: 'monk' },
-                expiresAt: 'end_of_night',
-              },
-            ],
-          },
-        }),
-      })
+      onComplete(buildMonkAction(player.id, target.id, malfunctioning))
     }
 
     // Step List Phase
@@ -131,8 +131,10 @@ const definition: RoleDefinition = {
       <NightActionLayout
         player={player}
         title={roleT.info}
-        description={interpolate(roleT.selectPlayerToProtect, { player: player.name })}
-        audience="player_choice"
+        description={interpolate(roleT.selectPlayerToProtect, {
+          player: player.name,
+        })}
+        audience='player_choice'
       >
         <div className='mb-6'>
           <PlayerPickerList

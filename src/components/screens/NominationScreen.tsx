@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { GameState, getAlivePlayers } from '../../lib/types'
+import { GameState, PlayerState, getAlivePlayers } from '../../lib/types'
 import { useI18n } from '../../lib/i18n'
 import { Button, Icon, BackButton } from '../atoms'
 import { ScreenFooter } from '../layouts/ScreenFooter'
@@ -27,8 +27,6 @@ export function NominationScreen({
 
   const alivePlayers = getAlivePlayers(state)
 
-  const nomineeCandidates = alivePlayers
-
   const handleSelectNominator = (playerId: string) => {
     setNominator(playerId)
   }
@@ -41,40 +39,24 @@ export function NominationScreen({
 
   const canNominate = nominator && nominee
 
-  // Build annotations for players who already nominated today
-  const nominatorAnnotations = useMemo(() => {
-    if (!nominatorsToday || nominatorsToday.size === 0) return undefined
+  const twinAnnotations = useMemo(() => {
     const annotations: Record<string, string> = {}
     for (const player of alivePlayers) {
-      if (nominatorsToday.has(player.id)) {
-        annotations[player.id] = t.game.alreadyNominated
-      }
+      const twinEffect = player.effects.find((effect) => effect.type === 'evil_twin_link')
+      if (!twinEffect) continue
+      annotations[player.id] =
+        twinEffect.data?.isEvilTwin === true ? t.game.evilTwinLabel : t.game.goodTwinLabel
     }
     return Object.keys(annotations).length > 0 ? annotations : undefined
-  }, [nominatorsToday, alivePlayers, t])
+  }, [alivePlayers, t])
 
-  // Build disabled set + annotations for players who have already been nominated
-  const nomineeAnnotations = useMemo(() => {
-    if (!nomineesToday || nomineesToday.size === 0) return undefined
-    const annotations: Record<string, string> = {}
-    for (const player of alivePlayers) {
-      if (nomineesToday.has(player.id)) {
-        annotations[player.id] = t.game.alreadyBeenNominated
-      }
-    }
-    return Object.keys(annotations).length > 0 ? annotations : undefined
-  }, [nomineesToday, alivePlayers, t])
-
-  // Build disabled sets for enforcement
-  const disabledNominators = useMemo(() => {
-    if (!nominatorsToday || nominatorsToday.size === 0) return undefined
-    return nominatorsToday
-  }, [nominatorsToday])
-
-  const disabledNominees = useMemo(() => {
-    if (!nomineesToday || nomineesToday.size === 0) return undefined
-    return nomineesToday
-  }, [nomineesToday])
+  // Players who are out for today are named below the cards instead.
+  const nominators = alivePlayers.filter((p) => !nominatorsToday?.has(p.id))
+  const nominees = alivePlayers.filter((p) => !nomineesToday?.has(p.id))
+  const listNames = (players: PlayerState[]) =>
+    players.map((p) => p.name).join(', ')
+  const pastNominators = alivePlayers.filter((p) => nominatorsToday?.has(p.id))
+  const pastNominees = alivePlayers.filter((p) => nomineesToday?.has(p.id))
 
   return (
     <div className='min-h-app bg-gradient-to-b from-red-950 via-grimoire-blood to-grimoire-darker flex flex-col'>
@@ -99,14 +81,18 @@ export function NominationScreen({
             {t.game.whoIsNominating}
           </label>
           <PlayerPickerList
-            players={alivePlayers}
+            players={nominators}
             selected={nominator ? [nominator] : []}
             onSelect={handleSelectNominator}
             selectionCount={1}
             variant='red'
-            annotations={nominatorAnnotations}
-            disabled={disabledNominators}
+            annotations={twinAnnotations}
           />
+          {pastNominators.length > 0 && (
+            <p className='mt-2 text-xs text-parchment-500'>
+              {t.game.alreadyNominated}: {listNames(pastNominators)}
+            </p>
+          )}
         </div>
 
         {/* Divider */}
@@ -123,14 +109,18 @@ export function NominationScreen({
             {t.game.whoAreTheyNominating}
           </label>
           <PlayerPickerList
-            players={nomineeCandidates}
+            players={nominees}
             selected={nominee ? [nominee] : []}
             onSelect={setNominee}
             selectionCount={1}
             variant='red'
-            annotations={nomineeAnnotations}
-            disabled={disabledNominees}
+            annotations={twinAnnotations}
           />
+          {pastNominees.length > 0 && (
+            <p className='mt-2 text-xs text-parchment-500'>
+              {t.game.alreadyBeenNominated}: {listNames(pastNominees)}
+            </p>
+          )}
         </div>
 
         {/* Summary */}

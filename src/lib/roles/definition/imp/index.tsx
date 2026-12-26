@@ -10,6 +10,9 @@ import {
   getRoleTranslations,
 } from '../../../i18n'
 import { getRole, getRolesForGame } from '../../index'
+import { getRoleTeamId } from '../../../identity'
+import { getRoleIdsInPlay } from '../../../evilInfo'
+import { getPreparedNightActionData } from '../../../game'
 import { isGoodTeam } from '../../../teams'
 import { DefaultRoleReveal } from '../../../../components/items/DefaultRoleReveal'
 import {
@@ -32,7 +35,7 @@ type Phase = 'step_list' | 'select_bluffs' | 'choose_victim'
 
 const definition: RoleDefinition = {
   id: 'imp',
-  team: 'demon',
+  roleTeam: 'demon',
   icon: 'flameKindling',
   nightOrder: 30,
   chaos: 30,
@@ -66,25 +69,34 @@ const definition: RoleDefinition = {
     const [phase, setPhase] = useState<Phase>(() =>
       mode === 'prepare' ? 'select_bluffs' : 'step_list',
     )
-    const [selectedBluffs, setSelectedBluffs] = useState<string[]>([])
+    const [selectedBluffs, setSelectedBluffs] = useState<string[]>(
+      () =>
+        (mode === 'prepare' &&
+          getPreparedNightActionData<{ bluffRoleIds: string[] }>(
+            game,
+            player.id,
+            'imp',
+          )?.bluffRoleIds) ||
+        [],
+    )
     const [selectedTarget, setSelectedTarget] = useState<string | null>(null)
 
     const alivePlayers = state.players.filter((candidate) => isAlive(candidate))
     const malfunctioning = isMalfunctioning(player)
     const goodRolesNotInPlay = useMemo(() => {
-      const rolesInPlay = new Set(state.players.map((candidate) => candidate.roleId))
+      const rolesInPlay = getRoleIdsInPlay(state, game.undealtRoleIds)
       return getRolesForGame(game).filter(
         (candidate) =>
-          isGoodTeam(candidate.team) &&
+          isGoodTeam(getRoleTeamId(candidate) ?? 'townsfolk') &&
           !rolesInPlay.has(candidate.id),
       )
-    }, [game, state.players])
+    }, [game, state])
 
     const hasAliveMinions = useMemo(
       () =>
         state.players.some((candidate) => {
           if (!isAlive(candidate)) return false
-          return getRole(candidate.roleId)?.team === 'minion'
+          return getRoleTeamId(getRole(candidate.roleId)) === 'minion'
         }),
       [state.players],
     )

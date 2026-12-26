@@ -1,10 +1,12 @@
 import { useState, useMemo } from 'react'
 import { getRole } from '../../lib/roles'
+import { getRoleTeamId } from '../../lib/identity'
 import { getTeam } from '../../lib/teams'
 import { useI18n, interpolate, getRoleName } from '../../lib/i18n'
 import { resolveRoleAssignments } from '../../lib/roleAssignment'
-import { Button, Icon, Badge, BackButton } from '../atoms'
+import { Button, Icon, Badge } from '../atoms'
 import { ScreenFooter } from '../layouts/ScreenFooter'
+import { SetupHeader } from '../layouts/SetupHeader'
 import { cn } from '../../lib/utils'
 
 type Props = {
@@ -122,34 +124,23 @@ export function RoleAssignment({
 
   const demonManuallyAssigned = Object.values(assignments).some((roleId) => {
     if (!roleId) return false
-    return getRole(roleId)?.team === 'demon'
+    return getRoleTeamId(getRole(roleId)) === 'demon'
   })
   const demonInRandomPool = rolesInRandomPool.some(
-    (roleId) => getRole(roleId)?.team === 'demon',
+    (roleId) => getRoleTeamId(getRole(roleId)) === 'demon',
   )
   const demonWillBeAssigned =
     demonManuallyAssigned || (willBeRandomlyAssigned > 0 && demonInRandomPool)
 
   return (
     <div className='min-h-app bg-gradient-to-b from-grimoire-purple via-grimoire-dark to-grimoire-darker flex flex-col'>
-      {/* Header */}
-      <div className='sticky top-0 z-10 bg-grimoire-dark/95 backdrop-blur-sm border-b border-mystic-gold/20 px-4 py-3'>
-        <div className='flex items-center gap-3 max-w-lg mx-auto'>
-          <BackButton onClick={onBack} />
-          <div>
-            <h1 className='font-tarot text-lg text-parchment-100 tracking-wider uppercase'>
-              {t.newGame.step3Title}
-            </h1>
-            <p className='text-xs text-parchment-500'>
-              {t.newGame.step3Subtitle}
-            </p>
-          </div>
-        </div>
-      </div>
+      <SetupHeader title={t.newGame.step3Title} step={3} onBack={onBack} />
 
       {/* Warning */}
       {!demonWillBeAssigned &&
-        selectedRoles.some((roleId) => getRole(roleId)?.team === 'demon') && (
+        selectedRoles.some(
+          (roleId) => getRoleTeamId(getRole(roleId)) === 'demon',
+        ) && (
         <div className='px-4 py-3 bg-mystic-crimson/20 border-b border-red-500/30'>
           <div className='max-w-lg mx-auto flex items-start gap-2'>
             <Icon
@@ -192,7 +183,7 @@ export function RoleAssignment({
               return (
                 <Badge
                   key={roleId}
-                  variant={role.team}
+                  variant={getRoleTeamId(role) ?? 'townsfolk'}
                   className='inline-flex items-center gap-1'
                 >
                   <Icon name={role.icon} size='xs' />
@@ -240,7 +231,8 @@ export function RoleAssignment({
                 const isExpanded = expandedPlayer === playerName
                 const currentRole = assignments[playerName]
                 const role = currentRole ? getRole(currentRole) : null
-                const team = role ? getTeam(role.team) : null
+                const teamId = role ? getRoleTeamId(role) : null
+                const team = teamId ? getTeam(teamId) : null
 
                 return (
                   <div
@@ -267,7 +259,7 @@ export function RoleAssignment({
                       </span>
                       {role ? (
                         <Badge
-                          variant={role.team}
+                          variant={teamId ?? 'townsfolk'}
                           className='inline-flex items-center gap-1'
                         >
                           <Icon name={role.icon} size='xs' />
@@ -308,7 +300,8 @@ export function RoleAssignment({
                             {getAvailableRoles(playerName).map((roleId) => {
                               const r = getRole(roleId)
                               if (!r) return null
-                              const rTeam = getTeam(r.team)
+                              const rTeamId = getRoleTeamId(r) ?? 'townsfolk'
+                              const rTeam = getTeam(rTeamId)
                               const isAssigned = currentRole === roleId
 
                               return (
@@ -370,7 +363,7 @@ export function RoleAssignment({
                     return (
                       <Badge
                         key={`${roleId}-${i}`}
-                        variant={r?.team}
+                        variant={r ? (getRoleTeamId(r) ?? 'townsfolk') : 'townsfolk'}
                         className='inline-flex items-center gap-1'
                       >
                         {r && <Icon name={r.icon} size='xs' />}

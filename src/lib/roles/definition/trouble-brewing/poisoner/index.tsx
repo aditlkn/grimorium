@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { RoleDefinition } from '../../../types'
+import { RoleDefinition, type NightActionResult } from '../../../types'
 import {
   useI18n,
   interpolate,
@@ -19,9 +19,40 @@ import es from './i18n/es'
 registerRoleTranslations('poisoner', 'en', en)
 registerRoleTranslations('poisoner', 'es', es)
 
+export function buildPoisonerAction(
+  playerId: string,
+  targetId: string,
+): NightActionResult {
+  return {
+    entries: [
+      {
+        type: 'night_action',
+        message: [
+          {
+            type: 'i18n',
+            key: 'roles.poisoner.history.poisonedPlayer',
+            params: { player: playerId, target: targetId },
+          },
+        ],
+        data: { roleId: 'poisoner', playerId, action: 'poison', targetId },
+      },
+    ],
+    addEffects: {
+      [targetId]: [
+        {
+          type: 'poisoned',
+          sourcePlayerId: playerId,
+          data: { source: 'poisoner' },
+          expiresAt: 'end_of_day',
+        },
+      ],
+    },
+  }
+}
+
 const definition: RoleDefinition = {
   id: 'poisoner',
-  team: 'minion',
+  roleTeam: 'minion',
   icon: 'flask',
   nightOrder: 5,
   chaos: 45,
@@ -52,49 +83,21 @@ const definition: RoleDefinition = {
     const handleConfirm = () => {
       if (!selectedTarget) return
 
-      const target = state.players.find((candidate) => candidate.id === selectedTarget)
+      const target = state.players.find(
+        (candidate) => candidate.id === selectedTarget,
+      )
       if (!target) return
 
-      onComplete({
-        entries: [
-          {
-            type: 'night_action',
-            message: [
-              {
-                type: 'i18n',
-                key: 'roles.poisoner.history.poisonedPlayer',
-                params: {
-                  player: player.id,
-                  target: target.id,
-                },
-              },
-            ],
-            data: {
-              roleId: 'poisoner',
-              playerId: player.id,
-              action: 'poison',
-              targetId: target.id,
-            },
-          },
-        ],
-        addEffects: {
-          [target.id]: [
-            {
-              type: 'poisoned',
-              sourcePlayerId: player.id,
-              data: { source: 'poisoner' },
-              expiresAt: 'end_of_day',
-            },
-          ],
-        },
-      })
+      onComplete(buildPoisonerAction(player.id, target.id))
     }
 
     return (
       <NightActionLayout
         player={player}
         title={roleT.info}
-        description={interpolate(roleT.selectPlayerToPoison, { player: player.name })}
+        description={interpolate(roleT.selectPlayerToPoison, {
+          player: player.name,
+        })}
         audience='player_choice'
       >
         <div className='mb-6'>

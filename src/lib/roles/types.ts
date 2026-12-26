@@ -58,6 +58,8 @@ export type NightActionResult = {
   changeAlignments?: Record<string, Alignment>
   // Intent to resolve through the pipeline (for action roles like Imp)
   intent?: Intent
+  // Optional additional intents to resolve sequentially
+  intents?: Intent[]
 }
 
 // ============================================================================
@@ -173,9 +175,11 @@ export type RoleId =
 
 export type RoleDefinition = {
   id: RoleId
-  team: TeamId
+  roleTeam: TeamId
   icon: IconName
   evilInfoModifier?: EvilInfoModifier
+  /** This character acts before the first-night Minion and Demon information. */
+  beforeFirstNightEvilInfo?: boolean
 
   // Canonical BOTC wake positions used to derive default wake sheets for
   // imported/custom scripts.

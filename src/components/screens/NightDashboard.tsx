@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Game, GameState, PlayerState, RichMessage } from '../../lib/types'
 import { getRole } from '../../lib/roles'
+import { getRoleTeamId } from '../../lib/identity'
 import { getTeam } from '../../lib/teams'
 import {
   getNightRolesStatus,
@@ -23,6 +24,7 @@ import { Grimoire } from '../items/Grimoire'
 import { MysticDivider, StorytellerGrimoireBoard } from '../items'
 import { ScreenFooter } from '../layouts/ScreenFooter'
 import { cn } from '../../lib/utils'
+import type { FalseInfoMode } from '../../lib/roles/runtime-helpers'
 
 // ============================================================================
 // UNIFIED NIGHT DASHBOARD ITEM
@@ -45,15 +47,23 @@ export function mergeNightDashboardItems(
 
   for (const followUp of followUps) {
     if (followUp.placement === 'before_player_action') {
-      const insertIndex = items.findIndex(
+      const matchingPlayerIndex = items.findIndex(
         (item) =>
           item.type === 'night_action' &&
           item.data.status === 'pending' &&
           item.data.playerId === followUp.playerId,
       )
 
-      if (insertIndex !== -1) {
-        items.splice(insertIndex, 0, {
+      const nextPendingActionIndex =
+        matchingPlayerIndex !== -1
+          ? matchingPlayerIndex
+          : items.findIndex(
+              (item) =>
+                item.type === 'night_action' && item.data.status === 'pending',
+            )
+
+      if (nextPendingActionIndex !== -1) {
+        items.splice(nextPendingActionIndex, 0, {
           type: 'night_follow_up',
           data: followUp,
         })
@@ -100,10 +110,21 @@ type Props = {
   ) => void
   onOpenNightFollowUp: (followUp: AvailableNightFollowUp) => void
   onStartDay: () => void
+  /** Opens the first night's setup again; absent when there's nothing to edit. */
+  onEditSetup?: () => void
   onMainMenu: () => void
   onShowRoleCard?: (player: PlayerState) => void
   onEditEffects?: (player: PlayerState) => void
   onOpenGrimoirePlayer?: (player: PlayerState) => void
+}
+
+function getFalseInfoWarningText(
+  t: ReturnType<typeof useI18n>['t'],
+  mode?: FalseInfoMode | null,
+) {
+  if (mode === 'vortox') return t.game.falseInfoReminder
+  if (mode === 'malfunction') return t.game.arbitraryInfoReminder
+  return null
 }
 
 export function NightDashboard({
@@ -115,6 +136,7 @@ export function NightDashboard({
   onSkipNightAction,
   onOpenNightFollowUp,
   onStartDay,
+  onEditSetup,
   onMainMenu,
   onShowRoleCard,
   onEditEffects,
@@ -173,6 +195,17 @@ export function NightDashboard({
             >
               <Icon name='menu' size='md' />
             </button>
+            {onEditSetup && (
+              <Button
+                onClick={onEditSetup}
+                variant='secondary'
+                size='sm'
+                className='ml-auto'
+              >
+                <Icon name='pencil' size='sm' />
+                {t.game.editSetup}
+              </Button>
+            )}
           </div>
 
           {/* Title section */}
@@ -348,10 +381,10 @@ export function NightDashboard({
                 </p>
                 {reviewRoleStatus.status === 'skipped' ? (
                   <div className='space-y-3'>
-                    {reviewRoleStatus.malfunctioning && (
+                    {reviewRoleStatus.falseInfoMode && (
                       <div className='flex items-start gap-2 text-amber-300 text-sm bg-amber-900/20 border border-amber-500/25 rounded-lg p-3'>
                         <Icon name='flask' size='sm' className='mt-0.5 flex-shrink-0' />
-                        {t.game.playerIsMalfunctioning}
+                        {getFalseInfoWarningText(t, reviewRoleStatus.falseInfoMode)}
                       </div>
                     )}
                     <div className='flex items-center gap-2 text-parchment-400 text-sm bg-white/5 rounded-lg p-3'>
@@ -388,10 +421,10 @@ export function NightDashboard({
                   </div>
                 ) : reviewMessages.length === 0 ? (
                   <div className='space-y-3'>
-                    {reviewRoleStatus.malfunctioning && (
+                    {reviewRoleStatus.falseInfoMode && (
                       <div className='flex items-start gap-2 text-amber-300 text-sm bg-amber-900/20 border border-amber-500/25 rounded-lg p-3'>
                         <Icon name='flask' size='sm' className='mt-0.5 flex-shrink-0' />
-                        {t.game.playerIsMalfunctioning}
+                        {getFalseInfoWarningText(t, reviewRoleStatus.falseInfoMode)}
                       </div>
                     )}
                     <p className='text-parchment-500 text-sm'>
@@ -400,10 +433,10 @@ export function NightDashboard({
                   </div>
                 ) : (
                   <div className='space-y-3'>
-                    {reviewRoleStatus.malfunctioning && (
+                    {reviewRoleStatus.falseInfoMode && (
                       <div className='flex items-start gap-2 text-amber-300 text-sm bg-amber-900/20 border border-amber-500/25 rounded-lg p-3'>
                         <Icon name='flask' size='sm' className='mt-0.5 flex-shrink-0' />
-                        {t.game.playerIsMalfunctioning}
+                        {getFalseInfoWarningText(t, reviewRoleStatus.falseInfoMode)}
                       </div>
                     )}
                     <div className='space-y-2'>
@@ -463,7 +496,8 @@ function NightActionRow({
 }) {
   const { language, t } = useI18n()
   const role = getRole(roleStatus.roleId)
-  const team = role ? getTeam(role.team) : null
+  const roleTeamId = getRoleTeamId(role)
+  const team = roleTeamId ? getTeam(roleTeamId) : null
 
   const roleName = useMemo(() => {
     if (roleStatus.dashboardKind === 'minion_info') {
@@ -472,8 +506,8 @@ function NightActionRow({
     if (roleStatus.dashboardKind === 'demon_info') {
       return t.game.demonInfo
     }
-    if (roleStatus.dashboardKind === 'demon_bluffs') {
-      return t.game.stepShowBluffs
+    if (roleStatus.dashboardKind === 'demon_creation_deaths') {
+      return t.game.demonCreationDeaths
     }
     return getRoleName(roleStatus.roleId, language)
   }, [
@@ -482,7 +516,7 @@ function NightActionRow({
     language,
     t.game.minionInfo,
     t.game.demonInfo,
-    t.game.stepShowBluffs,
+    t.game.demonCreationDeaths,
   ])
 
   const rowIcon =
@@ -490,8 +524,8 @@ function NightActionRow({
       ? 'swords'
       : roleStatus.dashboardKind === 'demon_info'
         ? 'users'
-        : roleStatus.dashboardKind === 'demon_bluffs'
-          ? 'eye'
+        : roleStatus.dashboardKind === 'demon_creation_deaths'
+          ? 'skull'
           : (role?.icon ?? 'user')
 
   const isDone = roleStatus.status === 'done'
@@ -507,6 +541,7 @@ function NightActionRow({
       label={roleName}
       sublabel={roleStatus.playerName}
       malfunctioning={roleStatus.malfunctioning}
+      falseInfoMode={roleStatus.falseInfoMode}
       isEvil={team?.isEvil}
       onOpen={onOpen}
       onSkip={onSkip}
@@ -557,6 +592,7 @@ function DashboardRow({
   label,
   sublabel,
   malfunctioning,
+  falseInfoMode,
   isEvil,
   isFollowUp,
   onOpen,
@@ -571,6 +607,7 @@ function DashboardRow({
   label: string
   sublabel: string
   malfunctioning?: boolean
+  falseInfoMode?: FalseInfoMode | null
   isEvil?: boolean
   isFollowUp?: boolean
   onOpen: () => void
@@ -723,11 +760,23 @@ function DashboardRow({
 
       {/* Status Badge / Skip */}
       <div className='flex items-center gap-2 flex-shrink-0'>
-        {malfunctioning && (
+        {(falseInfoMode || malfunctioning) && (
           <div
             className='w-7 h-7 rounded-full border border-amber-500/30 bg-amber-900/20 text-amber-300 flex items-center justify-center'
-            title={t.game.malfunctionWarning}
-            aria-label={t.game.malfunctionWarning}
+            title={
+              falseInfoMode === 'vortox'
+                ? t.game.falseInfoReminder
+                : falseInfoMode === 'malfunction'
+                  ? t.game.arbitraryInfoReminder
+                  : t.game.malfunctionWarning
+            }
+            aria-label={
+              falseInfoMode === 'vortox'
+                ? t.game.falseInfoReminder
+                : falseInfoMode === 'malfunction'
+                  ? t.game.arbitraryInfoReminder
+                  : t.game.malfunctionWarning
+            }
           >
             <Icon name='flask' size='xs' />
           </div>
