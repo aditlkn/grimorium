@@ -376,6 +376,20 @@ export type GameStep =
   | { type: 'day' }
   | { type: 'game_over'; winner: 'townsfolk' | 'demon' }
 
+function hasPreInfoImmediatePriority(actedEntries: HistoryEntry[]): boolean {
+  const earlyActionCompleted = actedEntries.some(
+    (entry) =>
+      entry.type === 'night_action' &&
+      getRole(String(entry.data.roleId))?.beforeFirstNightEvilInfo,
+  )
+  const evilInfoStarted = actedEntries.some(
+    (entry) =>
+      entry.data.systemStepId === 'minion_info' ||
+      entry.data.systemStepId === 'demon_info',
+  )
+  return earlyActionCompleted && !evilInfoStarted
+}
+
 export function getNextStep(game: Game): GameStep {
   const state = getCurrentState(game)
 
@@ -406,11 +420,11 @@ export function getNextStep(game: Game): GameStep {
     // Track processed player-role combinations so a player who changes role
     // mid-night can still act on a later wake in their new role.
     const nightStartIndex = findLastEventIndex(game, 'night_started')
+    const actedEntries = game.history
+      .slice(nightStartIndex + 1)
+      .filter((e) => e.type === 'night_action' || e.type === 'night_skipped')
     const actedNightActionKeys = new Set(
-      game.history
-        .slice(nightStartIndex + 1)
-        .filter((e) => e.type === 'night_action' || e.type === 'night_skipped')
-        .map((e) =>
+      actedEntries.map((e) =>
           getNightActionKey(
             e.data.playerId as string,
             e.data.roleId as string,
@@ -419,6 +433,52 @@ export function getNextStep(game: Game): GameStep {
         ),
     )
     const queueDirectives = getResolvedNightQueueDirectives(game)
+
+    const playersWithNightRoles = getPlayersWithNightRoles(game, state)
+    const playersByNightKey = new Map(
+      playersWithNightRoles.map(({ player, role }) => [
+        getNightActionKey(player.id, role.id),
+        { player, role },
+      ]),
+    )
+
+    if (state.round === 1) {
+      for (const { player, role } of playersWithNightRoles) {
+        if (!role.beforeFirstNightEvilInfo) continue
+        const key = getNightActionKey(player.id, role.id)
+        if (actedNightActionKeys.has(key) || queueDirectives.skipKeys.has(key)) {
+          continue
+        }
+        if (
+          !canWakeAtNight(game, player, role) ||
+          (role.shouldWake && !role.shouldWake(game, player))
+        ) {
+          return { type: 'night_action_skip', playerId: player.id, roleId: role.id }
+        }
+        return { type: 'night_action', playerId: player.id, roleId: role.id }
+      }
+
+      // An immediate ability gained before evil information must also resolve
+      // before that information; later immediate actions keep normal priority.
+      if (hasPreInfoImmediatePriority(actedEntries)) {
+        for (const key of queueDirectives.immediateKeys) {
+          if (actedNightActionKeys.has(key) || queueDirectives.skipKeys.has(key)) {
+            continue
+          }
+          const queued = playersByNightKey.get(key)
+          if (!queued) continue
+          const { player, role } = queued
+          const forceImmediate = queueDirectives.forceImmediateKeys.has(key)
+          if (
+            !canWakeAtNight(game, player, role) ||
+            (!forceImmediate && role.shouldWake && !role.shouldWake(game, player))
+          ) {
+            return { type: 'night_action_skip', playerId: player.id, roleId: role.id }
+          }
+          return { type: 'night_action', playerId: player.id, roleId: role.id }
+        }
+      }
+    }
 
     for (const systemStep of getNightSystemSteps(game, state)) {
       const key = getNightActionKey(
@@ -446,14 +506,6 @@ export function getNextStep(game: Game): GameStep {
     }
 
     // Build a player-centric list sorted by nightOrder
-    const playersWithNightRoles = getPlayersWithNightRoles(game, state)
-    const playersByNightKey = new Map(
-      playersWithNightRoles.map(({ player, role }) => [
-        getNightActionKey(player.id, role.id),
-        { player, role },
-      ]),
-    )
-
     for (const key of queueDirectives.immediateKeys) {
       if (actedNightActionKeys.has(key) || queueDirectives.skipKeys.has(key)) {
         continue
@@ -1787,6 +1839,28 @@ export function getNightRolesStatus(game: Game): NightRoleStatus[] {
         })
       }
     }
+  }
+
+  if (state.round === 1) {
+    const earlyKeys = new Set(
+      playersWithNightRoles
+        .filter(({ role }) => role.beforeFirstNightEvilInfo)
+        .map(({ player, role }) => getNightActionKey(player.id, role.id)),
+    )
+    const immediateKeys = new Set(queueDirectives.immediateKeys)
+    const prioritizeImmediate = hasPreInfoImmediatePriority(actedEntries)
+    const priority = (item: NightRoleStatus) => {
+      const key = getNightActionKey(item.playerId, item.roleId, item.systemStepId)
+      if (earlyKeys.has(key)) return 0
+      if (
+        prioritizeImmediate &&
+        immediateKeys.has(key) &&
+        item.status === 'pending'
+      ) return 1
+      if (item.systemStepId) return 2
+      return 3
+    }
+    result.sort((a, b) => priority(a) - priority(b))
   }
 
   return result

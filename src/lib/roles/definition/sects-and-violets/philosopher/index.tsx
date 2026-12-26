@@ -35,6 +35,7 @@ const definition: RoleDefinition = {
   id: 'philosopher',
   roleTeam: 'townsfolk',
   icon: 'bookUser',
+  beforeFirstNightEvilInfo: true,
   nightOrder: 20,
   chaos: 70,
   shouldWake: (_game, player) => isAlive(player),

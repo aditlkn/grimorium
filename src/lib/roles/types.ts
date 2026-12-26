@@ -178,6 +178,8 @@ export type RoleDefinition = {
   roleTeam: TeamId
   icon: IconName
   evilInfoModifier?: EvilInfoModifier
+  /** This character acts before the first-night Minion and Demon information. */
+  beforeFirstNightEvilInfo?: boolean
 
   // Canonical BOTC wake positions used to derive default wake sheets for
   // imported/custom scripts.
