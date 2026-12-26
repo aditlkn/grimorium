@@ -42,6 +42,7 @@ import { getPreparedNightActionData } from '../../lib/game'
 import {
   getFalseInfoMode,
   shouldForceFalseInfo,
+  canReusePreparedInfo,
 } from '../../lib/roles/runtime-helpers'
 
 // ============================================================================
@@ -95,6 +96,7 @@ type PreparedInfoRoleData = {
   targetId?: string
   shownRoleId?: string
   malfunctioned?: boolean
+  falseInfoMode?: 'malfunction' | 'vortox' | null
 }
 
 export function InfoRoleNightAction({
@@ -133,8 +135,7 @@ export function InfoRoleNightAction({
   const falseInfoMode = getFalseInfoMode(state, player)
   const falseInfo = shouldForceFalseInfo(state, player)
   // Poison since then makes true info wrong to show, and the other way round.
-  const shouldUsePreparedData =
-    !!preparedData && !!preparedData.malfunctioned === falseInfo
+  const shouldUsePreparedData = canReusePreparedInfo(preparedData, falseInfoMode)
   const allPlayers = state.players
 
   // Annotation to highlight the current player in the picker
@@ -348,6 +349,7 @@ export function InfoRoleNightAction({
               targetId: fallbackTargetPlayer,
               shownRoleId: selectedRoleId,
               malfunctioned: true,
+              falseInfoMode,
             },
           },
         ],
@@ -375,6 +377,7 @@ export function InfoRoleNightAction({
             playerId: player.id,
             action: 'no_target',
             ...(falseInfo ? { malfunctioned: true } : {}),
+            falseInfoMode,
           },
         },
       ],
@@ -412,6 +415,7 @@ export function InfoRoleNightAction({
             targetId: selectedTargetPlayer,
             shownRoleId: selectedRoleId,
             ...(falseInfo ? { malfunctioned: true } : {}),
+            falseInfoMode,
           },
         },
       ],

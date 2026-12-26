@@ -30,7 +30,7 @@ import {
 import { isMalfunctioning } from '../../../../effects'
 import { Perception } from '../../../../pipeline/types'
 import { getPreparedNightActionData } from '../../../../game'
-import { getFalseInfoMode, shouldForceFalseInfo } from '../../../runtime-helpers'
+import { canReusePreparedInfo, getFalseInfoMode, shouldForceFalseInfo } from '../../../runtime-helpers'
 
 import en from './i18n/en'
 import es from './i18n/es'
@@ -134,6 +134,7 @@ const definition: RoleDefinition = {
         ? getPreparedNightActionData<{
             evilPairs: number
             malfunctioned?: boolean
+            falseInfoMode?: 'malfunction' | 'vortox' | null
             actualEvilPairs?: number
             perceptionOverrides?: Record<string, Partial<Perception>>
           }>(game, player.id, 'chef')
@@ -148,8 +149,7 @@ const definition: RoleDefinition = {
     const falseInfoMode = getFalseInfoMode(state, player)
     const falseInfo = shouldForceFalseInfo(state, player)
     const malfunctioning = isMalfunctioning(player)
-    const shouldUsePreparedData =
-      !!preparedData && !!preparedData.malfunctioned === falseInfo
+    const shouldUsePreparedData = canReusePreparedInfo(preparedData, falseInfoMode)
 
     // Check if perception config is needed (only when NOT malfunctioning)
     const ambiguousPlayers = useMemo(
@@ -162,7 +162,7 @@ const definition: RoleDefinition = {
     const needsPerceptionConfig = ambiguousPlayers.length > 0
     const [phase, setPhase] = useState<Phase>(() => {
       if (mode === 'prepare') {
-        if (malfunctioning) return 'configure_malfunction'
+        if (falseInfo) return 'configure_malfunction'
         if (needsPerceptionConfig) return 'configure_perceptions'
         return 'show_result'
       }
@@ -180,7 +180,7 @@ const definition: RoleDefinition = {
     const steps: NightStep[] = useMemo(() => {
       const result: NightStep[] = []
 
-      if (malfunctioning) {
+      if (falseInfo) {
         result.push({
           id: 'configure_malfunction',
           icon: 'flask',
@@ -210,7 +210,7 @@ const definition: RoleDefinition = {
 
       return result
     }, [
-      malfunctioning,
+      falseInfo,
       needsPerceptionConfig,
       perceptionConfigDone,
       malfunctionConfigDone,
@@ -285,12 +285,13 @@ const definition: RoleDefinition = {
               playerId: player.id,
               action: 'count_evil_pairs',
               evilPairs: displayedEvilPairs,
-              ...(malfunctioning
+              ...(falseInfo
                 ? {
                     malfunctioned: true,
                     actualEvilPairs: calculatedEvilPairs,
                   }
                 : {}),
+              falseInfoMode,
               perceptionOverrides:
                 Object.keys(perceptionOverrides).length > 0
                   ? perceptionOverrides
@@ -382,6 +383,7 @@ const definition: RoleDefinition = {
           roleIcon='chefHat'
           roleName={getRoleName('chef', language)}
           playerName={player.name}
+          falseInfoMode={falseInfoMode}
           numberRange={{
             min: 0,
             max: Math.floor(state.players.filter(isAlive).length / 2),
