@@ -25,7 +25,7 @@ import { getScriptForGame, type ScriptDefinition } from './scripts'
 import { getRuntimeWakeRoleIds } from './scripts/wakeOrder'
 import {
   resolveEvilInfoPlan,
-  shouldShowDemonMinionStep,
+  shouldShowDemonFirstNightInfo,
   shouldShowMinionEvilTeamStep,
 } from './evilInfo'
 import { syncDerivedEffects } from './stateSync'
@@ -544,7 +544,6 @@ function getNightActionKey(
 export type NightSystemStepId =
   | 'minion_info'
   | 'demon_info'
-  | 'demon_bluffs'
   | 'demon_creation_deaths'
 
 type NightSystemStep = {
@@ -631,22 +630,16 @@ function getNightSystemSteps(game: Game, state: GameState): NightSystemStep[] {
       if (getCurrentRoleTeam(player) !== 'demon') {
         continue
       }
+      const shouldRun = shouldShowDemonFirstNightInfo(state, evilInfoPlan)
       steps.push({
         systemStepId: 'demon_info',
         roleId: getCurrentRoleId(player),
         playerId: player.id,
         playerName: player.name,
         dashboardKind: 'demon_info',
-        shouldRun: shouldShowDemonMinionStep(state, evilInfoPlan),
-        skippedReasonCode,
-      })
-      steps.push({
-        systemStepId: 'demon_bluffs',
-        roleId: getCurrentRoleId(player),
-        playerId: player.id,
-        playerName: player.name,
-        dashboardKind: 'demon_bluffs',
-        shouldRun: evilInfoPlan.demonLearnsBluffs,
+        shouldRun,
+        // With few players the Demon still learns their bluffs.
+        skippedReasonCode: shouldRun ? undefined : skippedReasonCode,
       })
     }
   }
@@ -899,6 +892,8 @@ export function getPreparedNightActionData<T extends Record<string, unknown>>(
   for (let i = game.history.length - 1; i >= 0; i--) {
     const entry = game.history[i]
     if (entry.type !== 'setup_action') continue
+    const outdated = entry.data.outdatedPreparations
+    if (Array.isArray(outdated) && outdated.includes(playerId)) return null
     if (entry.data.playerId !== playerId) continue
     if (entry.data.roleId !== roleId) continue
 
@@ -1641,7 +1636,6 @@ export type NightRoleStatus = {
   dashboardKind?:
     | 'minion_info'
     | 'demon_info'
-    | 'demon_bluffs'
     | 'demon_creation_deaths'
   skippedReasonCode?: 'evil_info_under_seven'
 }

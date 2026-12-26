@@ -11,6 +11,8 @@ import {
 } from '../../../i18n'
 import { getRole, getRolesForGame } from '../../index'
 import { getRoleTeamId } from '../../../identity'
+import { getRoleIdsInPlay } from '../../../evilInfo'
+import { getPreparedNightActionData } from '../../../game'
 import { isGoodTeam } from '../../../teams'
 import { DefaultRoleReveal } from '../../../../components/items/DefaultRoleReveal'
 import {
@@ -67,19 +69,28 @@ const definition: RoleDefinition = {
     const [phase, setPhase] = useState<Phase>(() =>
       mode === 'prepare' ? 'select_bluffs' : 'step_list',
     )
-    const [selectedBluffs, setSelectedBluffs] = useState<string[]>([])
+    const [selectedBluffs, setSelectedBluffs] = useState<string[]>(
+      () =>
+        (mode === 'prepare' &&
+          getPreparedNightActionData<{ bluffRoleIds: string[] }>(
+            game,
+            player.id,
+            'imp',
+          )?.bluffRoleIds) ||
+        [],
+    )
     const [selectedTarget, setSelectedTarget] = useState<string | null>(null)
 
     const alivePlayers = state.players.filter((candidate) => isAlive(candidate))
     const malfunctioning = isMalfunctioning(player)
     const goodRolesNotInPlay = useMemo(() => {
-      const rolesInPlay = new Set(state.players.map((candidate) => candidate.roleId))
+      const rolesInPlay = getRoleIdsInPlay(state, game.undealtRoleIds)
       return getRolesForGame(game).filter(
         (candidate) =>
           isGoodTeam(getRoleTeamId(candidate) ?? 'townsfolk') &&
           !rolesInPlay.has(candidate.id),
       )
-    }, [game, state.players])
+    }, [game, state])
 
     const hasAliveMinions = useMemo(
       () =>

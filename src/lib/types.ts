@@ -107,6 +107,8 @@ export type Game = {
   name: string
   scriptId: string
   scriptSnapshot?: ScriptDefinition
+  /** Characters in play that no one was dealt; the storyteller assigns them. */
+  undealtRoleIds?: string[]
   createdAt: number
   storytellerNotes?: string
   history: HistoryEntry[]

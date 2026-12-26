@@ -2,12 +2,13 @@ import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import {
   createGame,
   PlayerSetup,
-  applySetupAction,
   markRoleRevealed,
   startNight,
   processAutoSkips,
 } from './lib/game'
 import { getCurrentState } from './lib/types'
+import { assignDrunk } from './lib/firstNightSetup'
+import { hasDrunk } from './lib/scripts/drunk'
 import {
   saveGame,
   setCurrentGameId,
@@ -269,39 +270,23 @@ function App() {
   const handleStartGame = (
     preparedAssignments: PreparedRoleAssignment[],
     scriptId: ScriptId,
+    selectedRoles: string[],
   ) => {
     const script = getScript(scriptId)
     const players: PlayerSetup[] = preparedAssignments.map((assignment) => ({
       name: assignment.playerName,
-      roleId: assignment.baseRoleId,
+      roleId: assignment.roleId,
     }))
 
     const gameName = `Game ${new Date().toLocaleDateString()}`
     let game = createGame(gameName, scriptId, players, script)
 
-    preparedAssignments.forEach((assignment, index) => {
-      const currentState = getCurrentState(game)
-      const player = currentState.players[index]
-      if (!player) return
+    if (hasDrunk(selectedRoles)) game = { ...game, undealtRoleIds: ['drunk'] }
 
-      if (assignment.autoSetup.kind === 'drunk') {
-        if (!assignment.autoSetup.believedRoleId) return
-
-        game = applySetupAction(game, player.id, {
-          changeRole: assignment.autoSetup.believedRoleId,
-          addEffects: {
-            [player.id]: [
-              {
-                type: 'drunk',
-                data: { actualRole: 'drunk' },
-                expiresAt: 'never',
-              },
-            ],
-          },
-        })
-      }
-
-    })
+    const drunkIndex = preparedAssignments.findIndex((item) => item.isDrunk)
+    if (drunkIndex !== -1) {
+      game = assignDrunk(game, getCurrentState(game).players[drunkIndex].id)
+    }
 
     getCurrentState(game).players.forEach((player) => {
       game = markRoleRevealed(game, player.id)
@@ -368,9 +353,6 @@ function App() {
           onSelectRole={(id) => navigate(`/roles/${id}`)}
           onDeselectRole={() => navigate('/roles')}
         />
-        <div className='fixed top-4 right-4 z-50'>
-          <LanguagePicker variant='floating' />
-        </div>
       </div>
     )
   }
@@ -383,9 +365,6 @@ function App() {
     return (
       <div className='relative'>
         <ScriptLibraryScreen onBack={() => navigate('/')} />
-        <div className='fixed top-4 right-4 z-50'>
-          <LanguagePicker variant='floating' />
-        </div>
       </div>
     )
   }
@@ -398,9 +377,6 @@ function App() {
     return (
       <div className='relative'>
         <HowToPlayScreen onBack={() => navigate('/')} />
-        <div className='fixed top-4 right-4 z-50'>
-          <LanguagePicker variant='floating' />
-        </div>
       </div>
     )
   }
@@ -421,9 +397,6 @@ function App() {
         >
           <EngineV2LabScreen onBack={() => navigate('/')} />
         </Suspense>
-        <div className='fixed top-4 right-4 z-50'>
-          <LanguagePicker variant='floating' />
-        </div>
       </div>
     )
   }
@@ -565,10 +538,13 @@ function App() {
           return (
             <RoleDeal
               playerCount={newGameScreen.playerCount}
-              scriptId={newGameScreen.scriptId}
               selectedRoles={newGameScreen.selectedRoles}
               onComplete={(assignments) =>
-                handleStartGame(assignments, newGameScreen.scriptId)
+                handleStartGame(
+                  assignments,
+                  newGameScreen.scriptId,
+                  newGameScreen.selectedRoles,
+                )
               }
               onBack={() =>
                 setNewGameScreen({
@@ -585,10 +561,13 @@ function App() {
           return (
             <ManualGrimoireAssignment
               playerCount={newGameScreen.playerCount}
-              scriptId={newGameScreen.scriptId}
               selectedRoles={newGameScreen.selectedRoles}
               onComplete={(assignments) =>
-                handleStartGame(assignments, newGameScreen.scriptId)
+                handleStartGame(
+                  assignments,
+                  newGameScreen.scriptId,
+                  newGameScreen.selectedRoles,
+                )
               }
               onBack={() =>
                 setNewGameScreen({
@@ -620,9 +599,12 @@ function App() {
   return (
     <div className='relative'>
       {renderHome()}
-      <div className='fixed top-4 right-4 z-50'>
-        <LanguagePicker variant='floating' />
-      </div>
+      {/* Only on the home page: the choice is saved and applies everywhere. */}
+      {!newGameScreen && (
+        <div className='fixed top-4 right-4 z-50'>
+          <LanguagePicker variant='floating' />
+        </div>
+      )}
     </div>
   )
 }

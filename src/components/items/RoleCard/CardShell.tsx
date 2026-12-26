@@ -63,7 +63,7 @@ type CardShellProps = {
  *
  * Provides the animated outer wrapper, holographic shimmer, border glow,
  * team-specific particles and frames, corner icons, and parchment-textured
- * content area.
+ * content area. Playing-card shaped, but grows rather than cut off long text.
  *
  * Used by both `RoleCard` (role reveals) and `OracleCard` (info reveals).
  */
@@ -82,11 +82,15 @@ export function CardShell({ teamId, icon, children }: CardShellProps) {
     >
       <div
         className={cn(
-          'animate-card-float card-border-glow relative rounded-xl border-2 overflow-hidden aspect-[2.5/3.5] flex flex-col',
+          'animate-card-float card-border-glow relative rounded-xl border-2 overflow-hidden grid grid-cols-1',
           team.colors.cardBg,
           team.colors.cardBorder,
         )}
       >
+        {/* Shares a grid cell with the content: the card is at least this tall,
+            and taller when the text needs it. */}
+        <div className='col-start-1 row-start-1 self-start w-full aspect-[2.5/3.5]' />
+
         {/* Holographic foil shimmer overlay */}
         <div className='card-shimmer' />
 
@@ -114,7 +118,7 @@ export function CardShell({ teamId, icon, children }: CardShellProps) {
         ))}
 
         {/* Card Content */}
-        <div className='relative z-10 px-3 py-4 sm:px-8 sm:py-10 bg-parchment-texture flex-1 flex flex-col justify-center'>
+        <div className='relative z-10 px-3 py-4 sm:px-8 sm:py-10 bg-parchment-texture col-start-1 row-start-1 min-w-0 flex flex-col justify-center'>
           {children}
         </div>
       </div>

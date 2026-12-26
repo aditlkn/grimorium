@@ -109,3 +109,26 @@ export function shouldShowDemonFirstNightInfo(
 ): boolean {
   return shouldShowDemonMinionStep(state, plan) || plan.demonLearnsBluffs
 }
+
+/**
+ * Every character in play, for choosing Demon bluffs. A player who only
+ * believes they're a character (the Drunk) counts as both: their real role is
+ * kept in effect data as `actualRole`, and neither one is a safe bluff. Nor is
+ * a character in play that hasn't been given to a player yet.
+ */
+export function getRoleIdsInPlay(
+  state: GameState,
+  undealtRoleIds: readonly string[] = [],
+): Set<string> {
+  return new Set([
+    ...undealtRoleIds,
+    ...state.players.flatMap((player) => [
+      getCurrentRoleId(player),
+      ...player.effects.flatMap((effect) =>
+        typeof effect.data?.actualRole === 'string'
+          ? [effect.data.actualRole]
+          : [],
+      ),
+    ]),
+  ])
+}

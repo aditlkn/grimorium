@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { CSSProperties, useMemo, useState } from 'react'
 import { useI18n } from '../../lib/i18n'
 import { getRecommendedDistribution } from '../../lib/scripts'
-import { Button, Icon, BackButton } from '../atoms'
+import { Button, Icon } from '../atoms'
 import { ScreenFooter } from '../layouts/ScreenFooter'
+import { SetupHeader } from '../layouts/SetupHeader'
 import { getLastGamePlayers } from '../../lib/storage'
+import { cn } from '../../lib/utils'
 
 type Props = {
   onNext: (playerCount: number) => void
@@ -13,6 +15,11 @@ type Props = {
 
 const MIN_PLAYERS = 5
 const MAX_PLAYERS = 15
+
+const PLAYER_COUNTS = Array.from(
+  { length: MAX_PLAYERS - MIN_PLAYERS + 1 },
+  (_, index) => MIN_PLAYERS + index,
+)
 
 function clampPlayerCount(value: number) {
   return Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, value))
@@ -45,124 +52,107 @@ export function PlayerEntry({
           label: t.teams.townsfolk.name,
           count: recommended.townsfolk,
           icon: 'shield' as const,
-          className:
-            'border-mystic-gold/30 bg-mystic-gold/10 text-mystic-gold',
+          iconClassName: 'text-mystic-gold/70',
         },
         {
           key: 'outsider',
           label: t.teams.outsider.name,
           count: recommended.outsider,
           icon: 'ghost' as const,
-          className:
-            'border-mystic-silver/30 bg-mystic-silver/10 text-parchment-200',
+          iconClassName: 'text-mystic-silver/70',
         },
         {
           key: 'minion',
           label: t.teams.minion.name,
           count: recommended.minion,
           icon: 'swords' as const,
-          className: 'border-orange-500/30 bg-orange-500/10 text-orange-300',
+          iconClassName: 'text-orange-400/70',
         },
         {
           key: 'demon',
           label: t.teams.demon.name,
           count: recommended.demon,
           icon: 'flame' as const,
-          className: 'border-red-500/30 bg-red-500/10 text-red-300',
+          iconClassName: 'text-red-400/70',
         },
       ]
     : []
 
   return (
     <div className='min-h-app bg-gradient-to-b from-grimoire-purple via-grimoire-dark to-grimoire-darker flex flex-col'>
-      <div className='sticky top-0 z-10 bg-grimoire-dark/95 backdrop-blur-sm border-b border-mystic-gold/20 px-4 py-3'>
-        <div className='flex items-center gap-3 max-w-lg mx-auto'>
-          <BackButton onClick={onBack} />
-          <div>
-            <h1 className='font-tarot text-lg text-parchment-100 tracking-wider uppercase'>
-              {t.newGame.step1Title}
-            </h1>
-            <p className='text-xs text-parchment-500'>
-              {t.newGame.step1Subtitle}
-            </p>
-          </div>
-        </div>
-      </div>
+      <SetupHeader title={t.newGame.step1Title} step={1} onBack={onBack} />
 
-      <div className='flex-1 px-4 py-6 max-w-lg mx-auto w-full'>
-        <div className='rounded-2xl border border-mystic-gold/20 bg-gradient-to-br from-mystic-gold/10 via-white/[0.04] to-transparent p-5 shadow-[0_0_30px_rgba(212,175,55,0.08)] mb-5'>
-          <div className='flex items-start justify-between gap-4 mb-5'>
-            <div>
-              <p className='text-xs tracking-[0.3em] uppercase text-parchment-500 mb-2'>
-                {t.newGame.playerCountLabel}
-              </p>
-              <div className='flex items-end gap-3'>
-                <span className='font-tarot text-5xl leading-none text-mystic-gold'>
-                  {playerCount}
-                </span>
-                <span className='text-sm text-parchment-400 pb-1'>
-                  {t.common.players.toLowerCase()}
-                </span>
-              </div>
-            </div>
-            <div className='w-14 h-14 rounded-2xl bg-mystic-gold/10 border border-mystic-gold/20 flex items-center justify-center flex-shrink-0'>
-              <Icon name='users' size='xl' className='text-mystic-gold' />
-            </div>
-          </div>
-
-          <p className='text-sm text-parchment-400 leading-relaxed mb-5'>
+      {/* Fits without scrolling on small phones: spacing tightens on short
+          screens, and the two sections sit side by side in landscape. */}
+      <div className='flex-1 w-full max-w-lg mx-auto px-5 py-8 flex flex-col gap-8 [@media(min-height:800px)]:py-12 [@media(min-height:800px)]:gap-12 [@media(max-height:640px)]:py-4 [@media(max-height:640px)]:gap-4 [@media(max-height:500px)_and_(min-width:560px)]:max-w-3xl [@media(max-height:500px)_and_(min-width:560px)]:flex-row [@media(max-height:500px)_and_(min-width:560px)]:gap-10 [@media(max-height:500px)_and_(min-width:560px)]:py-2'>
+        <section className='min-w-0 [@media(max-height:500px)_and_(min-width:560px)]:grow [@media(max-height:500px)_and_(min-width:560px)]:basis-0'>
+          <p className='text-sm text-parchment-500 leading-relaxed'>
             {t.newGame.playerCountHelp}
           </p>
 
-          <div className='px-1'>
-            <input
-              type='range'
-              min={MIN_PLAYERS}
-              max={MAX_PLAYERS}
-              step={1}
-              value={playerCount}
-              onChange={(e) => setPlayerCount(Number(e.target.value))}
-              className='w-full h-2 rounded-full accent-mystic-gold bg-white/10 cursor-pointer'
-            />
-            <div className='flex justify-between text-[11px] text-parchment-500 mt-3 px-1'>
-              {[5, 7, 9, 11, 13, 15].map((count) => (
-                <span key={count}>{count}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className='rounded-2xl border border-white/10 bg-white/5 p-5'>
-          <div className='flex items-center gap-2 mb-4'>
-            <Icon name='scrollText' size='sm' className='text-mystic-gold' />
-            <h2 className='font-tarot text-sm tracking-wider uppercase text-parchment-100'>
-              {t.newGame.recommendedSplit}
-            </h2>
-          </div>
-
-          <div className='grid grid-cols-2 gap-3'>
-            {teamCards.map((team) => (
-              <div
-                key={team.key}
-                className={`rounded-xl border p-4 ${team.className}`}
+          <output className='block mt-6 [@media(max-height:640px)]:mt-1 text-center font-tarot text-5xl leading-none text-mystic-gold'>
+            {playerCount}
+          </output>
+          <input
+            type='range'
+            min={MIN_PLAYERS}
+            max={MAX_PLAYERS}
+            step={1}
+            value={playerCount}
+            onChange={(event) => setPlayerCount(Number(event.target.value))}
+            aria-label={t.newGame.playerCountLabel}
+            className='player-slider mt-3 [@media(max-height:640px)]:mt-1'
+            style={
+              {
+                '--fill': (playerCount - MIN_PLAYERS) / (MAX_PLAYERS - MIN_PLAYERS),
+              } as CSSProperties
+            }
+          />
+          {/* Tapping a number jumps to it, since iPhones only move a slider by
+              dragging its handle. Hidden from screen readers: the slider above
+              already covers it. */}
+          <div className='player-slider-marks' aria-hidden='true'>
+            {PLAYER_COUNTS.map((count) => (
+              <button
+                key={count}
+                type='button'
+                tabIndex={-1}
+                onClick={() => setPlayerCount(count)}
+                className={cn(
+                  'h-9 text-xs tabular-nums touch-manipulation transition-colors',
+                  count === playerCount
+                    ? 'text-mystic-gold font-semibold'
+                    : 'text-parchment-500',
+                )}
               >
-                <div className='flex items-center justify-between gap-2 mb-3'>
-                  <Icon name={team.icon} size='sm' />
-                  <span className='text-xs uppercase tracking-[0.22em] opacity-80'>
-                    {team.label}
-                  </span>
-                </div>
-                <div className='font-tarot text-3xl leading-none'>
-                  {team.count}
-                </div>
-              </div>
+                {count}
+              </button>
             ))}
           </div>
+        </section>
 
-          <p className='text-xs text-parchment-500 mt-4 leading-relaxed'>
-            {t.newGame.seatsAutoGenerated}
-          </p>
-        </div>
+        <section className='min-w-0 border-t border-white/10 pt-6 [@media(max-height:640px)]:pt-4 [@media(max-height:500px)_and_(min-width:560px)]:flex-1 [@media(max-height:500px)_and_(min-width:560px)]:border-t-0 [@media(max-height:500px)_and_(min-width:560px)]:!pt-0'>
+          <h2 className='text-sm text-parchment-400'>
+            {t.newGame.recommendedSplit}
+          </h2>
+          <dl className='grid grid-cols-4 gap-2 mt-4 [@media(max-height:640px)]:mt-3'>
+            {teamCards.map((team) => (
+              <div key={team.key} className='flex flex-col-reverse min-w-0'>
+                <dt className='text-xs text-parchment-500 mt-1 truncate'>
+                  {team.label}
+                </dt>
+                <dd className='flex items-center gap-2 text-xl text-parchment-200 tabular-nums'>
+                  <Icon
+                    name={team.icon}
+                    size='sm'
+                    className={team.iconClassName}
+                  />
+                  {team.count}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </div>
 
       <ScreenFooter>

@@ -3,6 +3,7 @@ import { GameState, PlayerState, hasEffect } from '../../lib/types'
 import { getEffect } from '../../lib/effects'
 import { useI18n, interpolate, getRoleTranslations } from '../../lib/i18n'
 import { Button, Icon, BackButton } from '../atoms'
+import { PlayerCard, PlayerCardGrid } from '../inputs'
 import { ScreenFooter } from '../layouts/ScreenFooter'
 import { cn } from '../../lib/utils'
 import { BlockStatus, getVoteThreshold } from '../../lib/game'
@@ -86,8 +87,20 @@ export function VotingPhase({
     // We pass the current votes to check if the toggle is valid
     if (!player || !canPlayerVote(player, votes)) return
 
-    setVotes({ ...votes, [playerId]: !votes[playerId] })
+    const next = { ...votes, [playerId]: !votes[playerId] }
+    // Taking back a vote can rule out another that relied on it (the Butler).
+    for (const voter of state.players) {
+      if (next[voter.id] && !canPlayerVote(voter, next)) next[voter.id] = false
+    }
+    setVotes(next)
   }
+
+  // Whoever couldn't vote even if everyone else did is named below the cards.
+  const everyoneVoting = Object.fromEntries(
+    state.players.map((player) => [player.id, true]),
+  )
+  const voters = sortedPlayers.filter((p) => canPlayerVote(p, everyoneVoting))
+  const nonVoters = sortedPlayers.filter((p) => !voters.includes(p))
 
   const voteCount = Object.values(votes).filter(Boolean).length
   const meetsThreshold = voteCount >= threshold
@@ -142,9 +155,9 @@ export function VotingPhase({
         </div>
       </div>
 
-      {/* Vote Tally */}
-      <div className='px-4 max-w-lg mx-auto w-full'>
-        <div className='flex justify-around py-4 border-b border-white/10'>
+      {/* Vote tally and result, kept in view while the cards scroll */}
+      <div className='sticky top-0 z-10 bg-red-950/95 backdrop-blur-sm border-b border-white/10 px-4 py-2'>
+        <div className='max-w-lg mx-auto flex justify-around'>
           <div className='text-center'>
             <div className={cn(
               'text-3xl font-bold',
@@ -165,6 +178,22 @@ export function VotingPhase({
             </div>
           </div>
         </div>
+        <p
+          className={cn(
+            'mt-1 text-center text-sm',
+            outcome === 'goes_on_block' || outcome === 'replaces_block'
+              ? 'text-green-300'
+              : outcome === 'tied'
+                ? 'text-amber-300'
+                : 'text-red-200',
+          )}
+        >
+          {outcome === 'goes_on_block' || outcome === 'replaces_block'
+            ? interpolate(t.game.goesOnBlock, { player: nominee.name })
+            : outcome === 'tied'
+              ? t.game.tiedNoExecution
+              : t.game.notEnoughVotes}
+        </p>
       </div>
 
       {/* Current Block Info */}
@@ -190,132 +219,59 @@ export function VotingPhase({
       )}
 
       {/* Vote Input Area */}
-      <div className='flex-1 px-4 py-3 pb-4 max-w-lg mx-auto w-full overflow-y-auto'>
-        <div className='space-y-2'>
-          {sortedPlayers.map((player) => {
+      <div className='flex-1 px-4 py-3 pb-4 max-w-lg mx-auto w-full'>
+        <PlayerCardGrid>
+          {voters.map((player) => {
             const isDead = hasEffect(player, 'dead')
+            const master = isDead ? null : getButlerMaster(player, state)
             const isNominee = player.id === nomineeId
-            const butlerMaster = getButlerMaster(player, state)
-            const voted = votes[player.id]
-            const canVote = canPlayerVote(player, votes)
-            const ghostVoteSpent = isDead && hasEffect(player, 'used_dead_vote')
-
-            // Specifically for displaying the proper translation, we do a manual check if they have the master assignment.
-            // (If the effect handles its own `canVote` generically, the UI still needs to show the flavor text why they can't)
-            const isRestrictedButler =
-              butlerMaster && !isDead && !votes[butlerMaster.id]
 
             return (
-              <div
+              <PlayerCard
                 key={player.id}
-                className={cn(
-                  'rounded-lg p-3',
-                  butlerMaster
-                    ? 'border-2 border-amber-500/50 bg-amber-950/20'
-                    : isNominee
-                      ? 'border border-red-500/30'
-                      : !canVote
-                        ? 'border border-white/5 opacity-50'
-                        : 'border border-white/10',
-                )}
-              >
-                <div className='flex items-center gap-2 mb-2'>
-                  {isDead && (
-                    <Icon name='skull' size='sm' className='text-parchment-500' />
-                  )}
-                  <span className='text-parchment-200 text-sm flex-1'>
-                    {player.name}
-                  </span>
-                  {isNominee && (
-                    <span className='text-red-400/80 text-xs italic pr-1'>
-                      {t.game.nominee}
-                    </span>
-                  )}
-                  {isDead && !ghostVoteSpent && canVote && (
-                    <span className='text-blue-400/80 text-xs inline-flex items-center gap-1 bg-blue-900/20 px-1.5 py-0.5 rounded'>
-                      <Icon name='ghost' size='xs' />
-                      {t.game.ghostVoteAvailable}
-                    </span>
-                  )}
-                  {ghostVoteSpent && (
-                    <span className='text-parchment-500/50 text-xs inline-flex items-center gap-1 bg-white/5 px-1.5 py-0.5 rounded'>
-                      <Icon name='ghost' size='xs' />
-                      {t.game.ghostVoteSpent}
-                    </span>
-                  )}
-                  {!isDead && !canVote && (
-                    <span className='text-parchment-500/50 text-xs inline-flex items-center gap-1 bg-white/5 px-1.5 py-0.5 rounded'>
-                      {t.game.cannotVote}
-                    </span>
-                  )}
-                </div>
-                {butlerMaster && (
-                  <div className='flex items-center gap-1.5 mb-2 px-2 py-1 rounded bg-amber-900/30 border border-amber-500/30'>
-                    <Icon name='handHeart' size='sm' className='text-amber-400' />
-                    <span className='text-amber-300 text-xs font-medium'>
-                      {interpolate(butlerT.masterLabel ?? '', {
-                        player: butlerMaster.name,
-                      })}
-                    </span>
-                    <span className='text-amber-400/60 text-xs ml-auto'>
-                      {isDead ? t.game.butlerDeadWarning : isRestrictedButler ? t.game.butlerCannotVote : butlerT.voteRestriction}
-                    </span>
-                  </div>
-                )}
-                <button
-                  onClick={() => handleToggleVote(player.id)}
-                  disabled={!canVote}
-                  className={cn(
-                    'w-full py-2.5 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-2 active:scale-[0.97] min-h-[48px]',
-                    voted
-                      ? 'bg-red-600 text-white'
-                      : canVote
-                        ? 'bg-white/5 text-parchment-400 hover:bg-white/10'
-                        : 'bg-transparent text-parchment-500/30 border border-white/5 cursor-not-allowed',
-                  )}
-                >
-                  <Icon name={voted ? 'check' : 'minus'} size='sm' />
-                  <span>{voted ? t.game.voteAction : t.game.dontVote}</span>
-                </button>
-              </div>
+                name={player.name}
+                icon={
+                  <Icon
+                    name={isDead ? 'ghost' : 'userRound'}
+                    size='xl'
+                    className={
+                      votes[player.id] ? 'text-red-300' : 'text-parchment-500'
+                    }
+                  />
+                }
+                detail={
+                  isNominee
+                    ? t.game.nominee
+                    : isDead
+                      ? t.game.ghostVoteAvailable
+                      : undefined
+                }
+                detailClassName={isNominee ? 'text-red-300' : 'text-blue-300'}
+                note={
+                  master
+                    ? votes[master.id]
+                      ? interpolate(butlerT.masterLabel ?? '', {
+                          player: master.name,
+                        })
+                      : interpolate(t.game.votesOnlyWith, {
+                          player: master.name,
+                        })
+                    : undefined
+                }
+                isSelected={votes[player.id]}
+                selectedIcon='vote'
+                isDisabled={!canPlayerVote(player, votes)}
+                variant='red'
+                onClick={() => handleToggleVote(player.id)}
+              />
             )
           })}
-        </div>
-      </div>
-
-      {/* Outcome Preview */}
-      <div className='px-4 max-w-lg mx-auto w-full'>
-        <div
-          className={cn(
-            'rounded-lg p-3 text-center border mb-4',
-            outcome === 'goes_on_block' || outcome === 'replaces_block'
-              ? 'bg-green-900/30 border-green-600/50'
-              : outcome === 'tied'
-                ? 'bg-amber-900/30 border-amber-600/50'
-                : 'bg-red-900/30 border-red-600/50',
-          )}
-        >
-          {outcome === 'goes_on_block' && (
-            <p className='text-green-200 text-sm'>
-              {interpolate(t.game.goesOnBlock, { player: nominee.name })}
-            </p>
-          )}
-          {outcome === 'replaces_block' && (
-            <p className='text-green-200 text-sm'>
-              {interpolate(t.game.goesOnBlock, { player: nominee.name })}
-            </p>
-          )}
-          {outcome === 'tied' && (
-            <p className='text-amber-200 text-sm'>
-              {t.game.tiedNoExecution}
-            </p>
-          )}
-          {(outcome === 'not_enough' || outcome === 'below_block') && (
-            <p className='text-red-200 text-sm'>
-              {t.game.notEnoughVotes}
-            </p>
-          )}
-        </div>
+        </PlayerCardGrid>
+        {nonVoters.length > 0 && (
+          <p className='mt-2 text-xs text-parchment-500'>
+            {t.game.cannotVote}: {nonVoters.map((p) => p.name).join(', ')}
+          </p>
+        )}
       </div>
 
       {/* Footer */}

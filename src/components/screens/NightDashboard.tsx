@@ -110,6 +110,8 @@ type Props = {
   ) => void
   onOpenNightFollowUp: (followUp: AvailableNightFollowUp) => void
   onStartDay: () => void
+  /** Opens the first night's setup again; absent when there's nothing to edit. */
+  onEditSetup?: () => void
   onMainMenu: () => void
   onShowRoleCard?: (player: PlayerState) => void
   onEditEffects?: (player: PlayerState) => void
@@ -134,6 +136,7 @@ export function NightDashboard({
   onSkipNightAction,
   onOpenNightFollowUp,
   onStartDay,
+  onEditSetup,
   onMainMenu,
   onShowRoleCard,
   onEditEffects,
@@ -192,6 +195,17 @@ export function NightDashboard({
             >
               <Icon name='menu' size='md' />
             </button>
+            {onEditSetup && (
+              <Button
+                onClick={onEditSetup}
+                variant='secondary'
+                size='sm'
+                className='ml-auto'
+              >
+                <Icon name='pencil' size='sm' />
+                {t.game.editSetup}
+              </Button>
+            )}
           </div>
 
           {/* Title section */}
@@ -492,9 +506,6 @@ function NightActionRow({
     if (roleStatus.dashboardKind === 'demon_info') {
       return t.game.demonInfo
     }
-    if (roleStatus.dashboardKind === 'demon_bluffs') {
-      return t.game.stepShowBluffs
-    }
     if (roleStatus.dashboardKind === 'demon_creation_deaths') {
       return t.game.demonCreationDeaths
     }
@@ -505,7 +516,6 @@ function NightActionRow({
     language,
     t.game.minionInfo,
     t.game.demonInfo,
-    t.game.stepShowBluffs,
     t.game.demonCreationDeaths,
   ])
 
@@ -514,10 +524,8 @@ function NightActionRow({
       ? 'swords'
       : roleStatus.dashboardKind === 'demon_info'
         ? 'users'
-        : roleStatus.dashboardKind === 'demon_bluffs'
-          ? 'eye'
-          : roleStatus.dashboardKind === 'demon_creation_deaths'
-            ? 'skull'
+        : roleStatus.dashboardKind === 'demon_creation_deaths'
+          ? 'skull'
           : (role?.icon ?? 'user')
 
   const isDone = roleStatus.status === 'done'

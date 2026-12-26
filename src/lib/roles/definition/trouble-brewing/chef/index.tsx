@@ -148,7 +148,8 @@ const definition: RoleDefinition = {
     const falseInfoMode = getFalseInfoMode(state, player)
     const falseInfo = shouldForceFalseInfo(state, player)
     const malfunctioning = isMalfunctioning(player)
-    const shouldUsePreparedData = Boolean(preparedData && !falseInfo)
+    const shouldUsePreparedData =
+      !!preparedData && !!preparedData.malfunctioned === falseInfo
 
     // Check if perception config is needed (only when NOT malfunctioning)
     const ambiguousPlayers = useMemo(

@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { resolveEvilInfoPlan } from '../evilInfo'
+import { getRoleIdsInPlay, resolveEvilInfoPlan } from '../evilInfo'
 import { getRole } from '../roles'
 import { getNextStep, getNightRolesStatus, processAutoSkips } from '../game'
 import {
+  addEffectTo,
   makeGameWithHistory,
   makePlayer,
   makeState,
@@ -40,7 +41,7 @@ describe('evil info resolver', () => {
 })
 
 describe('evil info role integration', () => {
-  it('moves under-seven demon info and bluffs into Night 1 system steps', () => {
+  it('gives the Demon one step, which still runs under seven players for the bluffs', () => {
     const imp = makePlayer({ id: 'imp', roleId: 'imp' })
     const state = makeState({
       round: 1,
@@ -71,7 +72,7 @@ describe('evil info role integration', () => {
 
     const statuses = getNightRolesStatus(game)
     expect(
-      statuses.slice(0, 3).map((status) => ({
+      statuses.filter((status) => status.systemStepId).map((status) => ({
         playerId: status.playerId,
         systemStepId: status.systemStepId,
         dashboardKind: status.dashboardKind,
@@ -88,18 +89,12 @@ describe('evil info role integration', () => {
         playerId: 'imp',
         systemStepId: 'demon_info',
         dashboardKind: 'demon_info',
-        status: 'skipped',
-      },
-      {
-        playerId: 'imp',
-        systemStepId: 'demon_bluffs',
-        dashboardKind: 'demon_bluffs',
         status: 'pending',
       },
     ])
   })
 
-  it('auto-skips suppressed under-seven system steps without looping and leaves bluffs pending', () => {
+  it('auto-skips only the Minion info under seven players, without looping', () => {
     const state = makeState({
       round: 1,
       players: [
@@ -121,15 +116,16 @@ describe('evil info role integration', () => {
     const skippedSystemSteps = processed.history.filter(
       (entry) =>
         entry.type === 'night_skipped' &&
-        (entry.data.systemStepId === 'minion_info' ||
-          entry.data.systemStepId === 'demon_info'),
+        entry.data.systemStepId !== undefined,
     )
-    expect(skippedSystemSteps).toHaveLength(2)
+    expect(skippedSystemSteps.map((entry) => entry.data.systemStepId)).toEqual([
+      'minion_info',
+    ])
 
     expect(getNextStep(processed)).toMatchObject({
       type: 'night_action',
       playerId: 'demon',
-      systemStepId: 'demon_bluffs',
+      systemStepId: 'demon_info',
     })
   })
 
@@ -182,5 +178,30 @@ describe('evil info role integration', () => {
     expect(
       Poisoner.nightSteps!.map((step) => step.id),
     ).toEqual(['choose_target'])
+  })
+})
+
+describe('roles in play for bluffs', () => {
+  it('counts the Drunk as well as the character they believe they are', () => {
+    const state = makeState({
+      players: [
+        makePlayer({ roleId: 'imp' }),
+        addEffectTo(makePlayer({ roleId: 'librarian' }), 'drunk', {
+          actualRole: 'drunk',
+        }),
+      ],
+    })
+    expect([...getRoleIdsInPlay(state)].sort()).toEqual([
+      'drunk',
+      'imp',
+      'librarian',
+    ])
+  })
+
+  it('leaves the Drunk available when a player is only made drunk', () => {
+    const state = makeState({
+      players: [addEffectTo(makePlayer({ roleId: 'chef' }), 'drunk')],
+    })
+    expect(getRoleIdsInPlay(state).has('drunk')).toBe(false)
   })
 })
