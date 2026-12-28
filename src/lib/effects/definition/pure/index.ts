@@ -124,6 +124,7 @@ const definition: EffectDefinition = {
   id: 'pure',
   icon: 'flowerLotus',
   defaultType: 'passive',
+  reminder: { when: 'spent', type: 'marker' },
   persistence: {
     targetRoleChange: 'remove',
   },

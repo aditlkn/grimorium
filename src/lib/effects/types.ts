@@ -75,6 +75,35 @@ export type EffectType =
   | 'perception'
   | 'pending'
 
+/**
+ * Marks an effect as a reminder token: something the Grimoire should point out,
+ * as opposed to an ability the character always has.
+ *
+ * The words come from the effect's translations: `token` (or `name`),
+ * `tokenLine`, and `tokenDescription` (or `description`).
+ */
+export type EffectReminder = {
+  /**
+   * `present` (default) shows the token while a player has the effect. `spent`
+   * shows it once a player has lost an effect their character started with.
+   */
+  when?: 'present' | 'spent'
+  /** Colours the token differently from the effect's own type. */
+  type?: EffectType
+  /** What a given instance says. Return null for no token. */
+  describe?: (
+    instance: EffectInstance,
+    player: PlayerState,
+  ) => {
+    /** Who the token sits beside, when it isn't the player with the effect. */
+    holderId?: string
+    otherId?: string
+    roleId?: string
+    /** Translation key to use in place of `tokenLine`. */
+    line?: string
+  } | null
+}
+
 export type EffectDefinition = {
   id: EffectId
   icon: IconName
@@ -90,6 +119,9 @@ export type EffectDefinition = {
   persistence?:
     | EffectPersistencePolicy
     | ((instance: EffectInstance) => EffectPersistencePolicy)
+
+  /** Shows the effect as a reminder token in the Grimoire. */
+  reminder?: EffectReminder
 
   // Behavior modifiers
   preventsNightWake?: boolean

@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { getTableLayout } from '../../lib/tableSeats'
 import { getTeam, type TeamId } from '../../lib/teams'
 import { cn } from '../../lib/utils'
-import { Icon } from '../atoms'
+import { EFFECT_TYPE_BADGE_VARIANT, type EffectType } from '../../lib/effects'
+import { Badge, Icon } from '../atoms'
 import type { IconName } from '../atoms/icon'
 
 type SeatingTableProps = {
@@ -49,7 +50,8 @@ type SeatTokenProps = {
   icon: IconName
   /** Left out for a seat without a character. */
   teamId?: TeamId | null
-  badges?: Array<{ id: string; icon: IconName; className: string }>
+  /** Most important first. Only that one is spelled out. */
+  tokens?: Array<{ id: string; label: string; type: EffectType }>
   isEvil?: boolean
   isDead?: boolean
   isSelected?: boolean
@@ -63,7 +65,7 @@ export function SeatToken({
   roleName,
   icon,
   teamId,
-  badges = [],
+  tokens = [],
   isEvil = false,
   isDead = false,
   isSelected = false,
@@ -101,21 +103,6 @@ export function SeatToken({
             <Icon name='skull' size='xs' className='text-parchment-300' />
           </span>
         )}
-        {badges.length > 0 && (
-          <span className='absolute left-[calc(100%-0.5rem)] top-1/2 -translate-y-1/2 grid grid-flow-col grid-rows-[repeat(2,auto)] gap-0.5'>
-            {badges.slice(0, 4).map((badge) => (
-              <span
-                key={badge.id}
-                className={cn(
-                  'w-[1.125rem] h-[1.125rem] rounded-full border bg-grimoire-dark flex items-center justify-center',
-                  badge.className,
-                )}
-              >
-                <Icon name={badge.icon} size='xs' className='shrink-0' />
-              </span>
-            ))}
-          </span>
-        )}
       </span>
       <span
         className={cn(
@@ -134,6 +121,21 @@ export function SeatToken({
       >
         {roleName}
       </span>
+      {tokens.length > 0 && (
+        <span className='mt-1 flex max-w-full flex-wrap justify-center gap-0.5'>
+          <Badge
+            variant={EFFECT_TYPE_BADGE_VARIANT[tokens[0].type]}
+            className='max-w-full rounded-md px-1.5 py-0.5 text-[11px] leading-tight [@media(max-width:340px)]:px-0.5 [@media(max-width:340px)]:tracking-tight [@media(max-width:340px)]:text-[10px]'
+          >
+            {tokens[0].label}
+          </Badge>
+          {tokens.length > 1 && (
+            <span className='px-0.5 text-[11px] leading-5 text-parchment-300'>
+              +{tokens.length - 1}
+            </span>
+          )}
+        </span>
+      )}
     </button>
   )
 }

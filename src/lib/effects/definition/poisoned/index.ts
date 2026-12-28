@@ -22,6 +22,7 @@ const definition: EffectDefinition = {
   id: 'poisoned',
   icon: 'flask',
   defaultType: 'nerf',
+  reminder: {},
   poisonsAbility: true,
   persistence: (instance) => ({
     sourceRoleChange: instance.sourcePlayerId ? 'remove' : 'keep',

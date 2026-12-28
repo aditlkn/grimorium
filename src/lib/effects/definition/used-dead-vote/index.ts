@@ -11,6 +11,7 @@ const definition: EffectDefinition = {
   id: 'used_dead_vote',
   icon: 'vote',
   defaultType: 'nerf',
+  reminder: { type: 'marker' },
 
   preventsVoting: true,
 

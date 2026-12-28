@@ -7,6 +7,13 @@ import {
   StorytellerTextBooleanScreen,
 } from '../../../../components/screens/SectsAndVioletsActionScreens'
 import { getFalseInfoMode } from '../../../roles/runtime-helpers'
+import { registerEffectTranslations } from '../../../i18n'
+
+import en from './i18n/en'
+import es from './i18n/es'
+
+registerEffectTranslations('artist_question', 'en', en)
+registerEffectTranslations('artist_question', 'es', es)
 
 function ArtistQuestionScreen({
   state,
@@ -86,6 +93,7 @@ const definition: EffectDefinition = {
   id: 'artist_question',
   icon: 'pencil',
   defaultType: 'buff',
+  reminder: { when: 'spent', type: 'marker' },
   persistence: {
     targetRoleChange: 'remove',
   },

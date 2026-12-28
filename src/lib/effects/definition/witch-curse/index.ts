@@ -1,5 +1,12 @@
 import { EffectDefinition } from '../../types'
 import { IntentHandler, NominateIntent } from '../../../pipeline/types'
+import { registerEffectTranslations } from '../../../i18n'
+
+import en from './i18n/en'
+import es from './i18n/es'
+
+registerEffectTranslations('witch_curse', 'en', en)
+registerEffectTranslations('witch_curse', 'es', es)
 
 const witchCurseHandler: IntentHandler = {
   intentType: 'nominate',
@@ -44,6 +51,7 @@ const definition: EffectDefinition = {
   id: 'witch_curse',
   icon: 'sparkles',
   defaultType: 'nerf',
+  reminder: {},
   handlers: [witchCurseHandler],
 }
 

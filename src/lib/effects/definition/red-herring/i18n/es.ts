@@ -5,6 +5,7 @@ const es = {
   configSelectFortuneTeller: 'Selecciona al Adivino',
   configCancel: 'Cancelar',
   configSave: 'Guardar',
+  tokenLine: '{player} es la Pista Falsa',
 } as const
 
 export default es
