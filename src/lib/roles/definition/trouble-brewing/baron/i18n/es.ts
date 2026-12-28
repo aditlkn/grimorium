@@ -9,10 +9,6 @@ const es = {
     { type: 'WIN', text: 'Mantén vivo a tu Demonio para ganar.' },
   ],
 
-  // First night: evil team
-  evilTeamTitle: 'Tu Equipo Malvado',
-  evilTeamDescription: 'Estos son tus compañeros malvados.',
-
   // History
   history: {
     shownEvilTeam: '{player} vio al equipo malvado',
