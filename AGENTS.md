@@ -1392,6 +1392,26 @@ Tests run as a required step in the CI/CD pipeline (`.github/workflows/deploy.ym
 
 ---
 
+## Rooms (players' own phones)
+
+The storyteller's phone still holds the game and applies every rule. `server/` is a small Cloudflare Worker with one Durable Object per room; it seats players, settles who gets which card, and passes messages on. See `server/README.md` to run it.
+
+- `src/lib/room/protocol.ts` — every message, shared by the app and the server.
+- `server/src/room.ts` — the room's rules as pure functions; `server/src/index.ts` does the networking.
+- `src/lib/room/hostGame.ts` — turns a `Game` into what phones may see.
+- `src/components/room/` — storyteller's room, player's phone, player's Grimoire, and `SpectatorScreen` for a projector (`/watch/CODE`).
+
+The room opens as soon as the storyteller sets the player count, so players join during setup. `SetupRoom` wraps the new-game steps and keeps the code in reach; `useHostRoom` sends the server any change to the player count or script until the cards are dealt.
+
+Rules to keep:
+
+- **Never send a `Game` or `GameState` to a player or the server.** Their history contains every character. Send only what `getPublicTable()` returns.
+- **Never store a character on a player's phone or the server** until the storyteller reveals the Grimoire. A player's character lives in memory while it is on screen.
+- **Never show players anything that marks a note or guess as true.** Real information and bluffs must look the same.
+- Night deaths reach phones only once it is day.
+
+---
+
 ## 18. Rules and Anti-Patterns
 
 ### DO

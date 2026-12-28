@@ -408,6 +408,101 @@ export type Translations = {
   }
 
   // UI
+  // Playing with everyone's phones
+  room: {
+    menuJoin: string
+    menuJoinHelp: string
+    menuResume: string
+    onePhone: string
+    openingRoom: string
+    openFailed: string
+    roomTitle: string
+    scanToJoin: string
+    codeLabel: string
+    joinedCount: string
+    seatOrderHelp: string
+    addWithoutPhone: string
+    add: string
+    noPhone: string
+    connected: string
+    away: string
+    moveUp: string
+    moveDown: string
+    remove: string
+    dealCards: string
+    waitingForPlayers: string
+    drawTitle: string
+    choosing: string
+    looking: string
+    ready: string
+    handPhone: string
+    showAgain: string
+    changePhone: string
+    changePhoneHelp: string
+    readyCount: string
+    closeTitle: string
+    closeHelp: string
+    closeConfirm: string
+    keepOpen: string
+    roomGone: string
+    reconnecting: string
+    playerPhones: string
+    revealGrimoire: string
+    revealHelp: string
+    revealed: string
+    joinTitle: string
+    joinButton: string
+    joining: string
+    errorNoRoom: string
+    errorRoomFull: string
+    errorStarted: string
+    errorRemoved: string
+    errorBadName: string
+    youAreIn: string
+    waitForDeal: string
+    leave: string
+    leaveHelp: string
+    stay: string
+    cardTaken: string
+    yourCard: string
+    turnOverHelp: string
+    turnOver: string
+    waitForStoryteller: string
+    grimoireTab: string
+    notesTab: string
+    truthTab: string
+    guessHelp: string
+    guessTitle: string
+    clearGuess: string
+    notesPlaceholder: string
+    notesHelp: string
+    ghostVote: string
+    ghostVoteUsed: string
+    truthHelp: string
+    shareNow: string
+    setUpGame: string
+    assignCharacters: string
+    assignHelp: string
+    tooManyPlayers: string
+    tryAgain: string
+    newRoom: string
+    onePhoneTitle: string
+    onePhoneHelp: string
+    watchButton: string
+    watchJoin: string
+    watchCards: string
+    watchAlive: string
+    watchVotes: string
+    stageSetup: string
+    stageSetupHelp: string
+    stageNightHelp: string
+    stageDawnHelp: string
+    stageNominations: string
+    stageVote: string
+    lobbySettingUp: string
+    lobbyReady: string
+  }
+
   ui: {
     effects: string
     seeRoleCard: string
