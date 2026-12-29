@@ -154,6 +154,7 @@ export type Translations = {
     goesOnBlock: string
     notEnoughVotes: string
     tiedNoExecution: string
+    tiedBlock: string
     currentBlock: string
     needMoreThan: string
     noOneOnBlock: string

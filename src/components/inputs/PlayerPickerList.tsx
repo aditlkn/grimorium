@@ -14,6 +14,7 @@ import {
   PlayerCardGrid,
   type PlayerCardVariant,
 } from './PlayerCard'
+import { isShownMarker } from '../items/PlayerRoleIcon'
 
 export type PlayerGroup = {
   label: string
@@ -151,8 +152,8 @@ export function PlayerPickerList({
 }
 
 function getEffectIcons(player: PlayerState): IconName[] {
-  const icons = filterVisibleEffects(player.effects).flatMap(
-    (effect) => getEffect(effect.type)?.icon ?? [],
-  )
+  const icons = filterVisibleEffects(player.effects)
+    .filter((effect) => !isShownMarker(effect))
+    .flatMap((effect) => getEffect(effect.type)?.icon ?? [])
   return [...new Set(icons)]
 }

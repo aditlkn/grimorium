@@ -1,7 +1,8 @@
 import { EffectDefinition } from '../../types'
+import { isMalfunctioning } from '../..'
 import { IntentHandler, KillIntent } from '../../../pipeline/types'
 import { StarpassSelectUI } from '../../../../components/items/StarpassSelectUI'
-import { isAlive } from '../../../types'
+import { getAlivePlayers, hasEffect, isAlive } from '../../../types'
 import { getRole } from '../../../roles'
 import { getRoleTeamId } from '../../../identity'
 import { registerEffectTranslations } from '../../../i18n'
@@ -30,10 +31,23 @@ registerEffectTranslations('imp_starpass_pending', 'es', es)
 const starpassHandler: IntentHandler = {
   intentType: 'kill',
   priority: 20,
-  appliesTo: (intent, effectPlayer) => {
+  appliesTo: (intent, effectPlayer, state) => {
     if (intent.type !== 'kill') return false
     const kill = intent as KillIntent
-    return kill.cause === 'imp_self_kill' && kill.targetId === effectPlayer.id
+    if (kill.cause !== 'imp_self_kill' || kill.targetId !== effectPlayer.id)
+      return false
+
+    // With 5 or more alive the Scarlet Woman must become the Imp, and
+    // demon_successor has already seen to it: there is nobody to choose.
+    return !(
+      getAlivePlayers(state).length >= 5 &&
+      state.players.some(
+        (player) =>
+          isAlive(player) &&
+          !isMalfunctioning(player) &&
+          hasEffect(player, 'demon_successor'),
+      )
+    )
   },
   handle: (_intent, effectPlayer, state) => {
     // Find alive minions

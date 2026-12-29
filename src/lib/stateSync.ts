@@ -1,7 +1,44 @@
 import { isMalfunctioning } from './effects'
 import { getCurrentRoleId, getCurrentRoleTeam } from './identity'
 import { EffectToAdd } from './roles/types'
-import { GameState, PlayerState, generateId, isAlive } from './types'
+import { GameState, PlayerState, generateId, hasEffect, isAlive } from './types'
+
+/** A Minion killed by a living Vigormortis keeps their ability. */
+function keepsAbility(state: GameState, player: PlayerState): boolean {
+  return (
+    isAlive(player) ||
+    (hasEffect(player, 'vigormortis_killed') &&
+      state.players.some(
+        (other) =>
+          isAlive(other) &&
+          getCurrentRoleId(other) === 'vigormortis' &&
+          !isMalfunctioning(other),
+      ))
+  )
+}
+
+/** The Poisoner's poison ends when they die or become another character. */
+function endLostPoison(state: GameState): GameState {
+  const isLost = (effect: PlayerState['effects'][number]) => {
+    if (effect.type !== 'poisoned' || effect.data?.source !== 'poisoner')
+      return false
+    const poisoner = state.players.find((p) => p.id === effect.sourcePlayerId)
+    return (
+      !!poisoner &&
+      (getCurrentRoleId(poisoner) !== 'poisoner' ||
+        !keepsAbility(state, poisoner))
+    )
+  }
+  if (!state.players.some((player) => player.effects.some(isLost))) return state
+
+  return {
+    ...state,
+    players: state.players.map((player) => ({
+      ...player,
+      effects: player.effects.filter((effect) => !isLost(effect)),
+    })),
+  }
+}
 
 function stripDerivedEffects(player: PlayerState): PlayerState {
   return {
@@ -94,7 +131,8 @@ function findClosestAliveTownsfolkNeighbor(
   return preferredId ?? leftPlayer?.id ?? rightPlayer?.id ?? null
 }
 
-export function syncDerivedEffects(state: GameState): GameState {
+export function syncDerivedEffects(currentState: GameState): GameState {
+  const state = endLostPoison(currentState)
   const philosopherDrunkLinks = new Map<
     string,
     {

@@ -21,6 +21,7 @@ import Poisoned from './definition/poisoned'
 import Drunk from './definition/drunk'
 import ButlerMaster from './definition/butler-master'
 import ImpStarpassPending from './definition/imp-starpass-pending'
+import { ShownRight, ShownWrong } from './definition/shown-player'
 import SweetheartTrigger from './definition/sweetheart-trigger'
 import SageTrigger from './definition/sage-trigger'
 import KlutzTrigger from './definition/klutz-trigger'
@@ -58,6 +59,8 @@ export const EFFECTS: Record<EffectId, EffectDefinition> = {
   drunk: Drunk,
   butler_master: ButlerMaster,
   imp_starpass_pending: ImpStarpassPending,
+  shown_right: ShownRight,
+  shown_wrong: ShownWrong,
   sweetheart_trigger: SweetheartTrigger,
   sage_trigger: SageTrigger,
   klutz_trigger: KlutzTrigger,

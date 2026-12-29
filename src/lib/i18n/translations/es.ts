@@ -156,6 +156,7 @@ const es: Translations = {
     goesOnBlock: '¡{player} está en la cuerda floja!',
     notEnoughVotes: 'No hay suficientes votos',
     tiedNoExecution: 'Empate \u2014 sin ejecución',
+    tiedBlock: 'Empate a {count} votos: nadie está en el patíbulo',
     currentBlock: '{player} en la cuerda floja ({count} votos)',
     needMoreThan: 'Se necesitan más de {count} para reemplazar',
     noOneOnBlock: 'Nadie en la cuerda floja',

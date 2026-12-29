@@ -11,7 +11,7 @@ import {
 } from '../../lib/i18n'
 import { Icon } from '../atoms'
 import { IconName } from '../atoms/icon'
-import { filterVisibleEffects } from '../items/PlayerRoleIcon'
+import { filterVisibleEffects, isShownMarker } from '../items/PlayerRoleIcon'
 import { cn } from '../../lib/utils'
 
 const TEAM_ORDER: TeamId[] = ['townsfolk', 'outsider', 'minion', 'demon']
@@ -254,6 +254,7 @@ function PlayerRow({ player }: { player: PlayerState }) {
 
   // Get visible effect icons (skip effects with dedicated custom UI)
   const effectIcons = filterVisibleEffects(player.effects)
+    .filter((effect) => !isShownMarker(effect))
     .map((e) => {
       const def = getEffect(e.type)
       return def ? { id: e.type, icon: def.icon as IconName } : null

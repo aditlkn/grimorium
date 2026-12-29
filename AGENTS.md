@@ -159,7 +159,8 @@ The game controller provides pure functions that take a `Game` and return a new 
 | `startDay(game)` | Resolves night, announces deaths, expires effects, transitions to day |
 | `applyNightAction(game, result)` | Applies direct history entries and effects from a role's night action |
 | `nominate(game, nominatorId, nomineeId)` | Sends nomination through the Intent Pipeline |
-| `resolveVote(game, nomineeId, votesFor, votesAgainst)` | Processes vote, executes if majority |
+| `resolveVote(game, nomineeId, voteCount, votedIds)` | Records the vote and who is on the block |
+| `getVotesToBeat(game)` | The most votes today. A later nominee must beat it, even after a tie |
 | `checkWinCondition(state, game)` | Checks core + dynamic win conditions |
 | `checkEndOfDayWinConditions(state, game)` | Checks "end_of_day" trigger win conditions |
 | `endGame(game, winner)` | Ends game with a winner |
@@ -482,10 +483,13 @@ type EffectDefinition = {
 | `poisoned` | Poisoner (nightly) | Ability malfunction, expires at end of day (lasts night + day) | `poisonsAbility: true` — flag only, detected by `isMalfunctioning()` |
 | `drunk` | Drunk (permanent, via SetupAction) | Permanent malfunction + unconditional Drunk/Outsider perception | `poisonsAbility: true`, `perceptionModifiers`: always shows as Drunk/Outsider |
 
+`shown_right` and `shown_wrong` mark the players shown to a Washerwoman, Librarian or Investigator, for the Storyteller and the Spy. `InfoRoleNightAction` adds them; players' pickers never show them.
+
 ### Effect Lifecycle
 
 - **Creation**: Added via `initialEffects` on role definition, or via `addEffects` in night action results / pipeline state changes
 - **Expiration**: Effects can expire at `"end_of_night"`, `"end_of_day"`, or `"never"`. Expiration is handled by `expireEffects()` in `game.ts` during phase transitions.
+- **Lost abilities**: The Poisoner's poison ends as soon as they die or change character (`syncDerivedEffects()` in `stateSync.ts`)
 - **Manual management**: The narrator can add/remove effects via the Grimoire UI (`EditEffectsModal`)
 
 ### Registering a New Effect
@@ -668,16 +672,17 @@ If no handler prevents an intent, a **default resolver** runs:
 
 | Priority | Use Case |
 |----------|----------|
-| 1-5 | Redirect handlers (Bounce) — run before protection so redirect happens first |
-| 6-10 | Protection handlers (Safe) — can prevent after redirect |
-| 11-20 | Modification handlers — alter intent details |
+| 1-10 | Protection handlers (Safe) — a protected target survives and nothing else happens |
+| 11-20 | Redirect and modification handlers (Deflect, Scarlet Woman, starpass). A redirect restarts the pipeline, so the new target's protection still counts |
 | 21+ | Observation handlers — react without changing |
 
-### Example: Kill Intent Flow (Imp → Bounce → Safe)
+Executing a player who is already dead runs no handlers: the execution is recorded with `wasAlreadyDead: true` and nobody dies.
+
+### Example: Kill Intent Flow (Imp → Safe → Deflect)
 
 1. **Imp** emits `{ type: "kill", sourceId: "imp", targetId: "mayor", cause: "demon" }`
-2. Pipeline collects handlers: **Bounce** (priority 5), **Safe** (priority 10)
-3. **Bounce** handler: target has bounce effect → returns `request_ui` with `BounceRedirectUI`
+2. Pipeline collects handlers: **Safe** (priority 10), **Deflect** (priority 11)
+3. **Safe** handler: if the Mayor is protected → returns `prevent` and it ends here. Otherwise **Deflect** returns `request_ui` with `DeflectRedirectUI`
 4. Narrator selects new target → `resume()` called → returns `redirect` with new target
 5. Pipeline restarts with new intent `{ ...kill, targetId: "newTarget" }`
 6. **Safe** handler: if new target has safe effect → returns `prevent`; otherwise continues
@@ -1424,9 +1429,8 @@ Tests run as a required step in the CI/CD pipeline (`.github/workflows/deploy.ym
 
 ### Handler Priority Guidelines
 
-- **1-5**: Redirects (change the target before anything else checks)
-- **6-10**: Protection (prevent the action)
-- **11-20**: Modification (alter details without preventing)
+- **1-10**: Protection (prevent the action)
+- **11-20**: Redirects and modification (only reached if the target isn't protected)
 - **21+**: Observation (react without changing the outcome)
 
 ### File Naming Conventions

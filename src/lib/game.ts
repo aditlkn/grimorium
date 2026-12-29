@@ -1076,6 +1076,8 @@ export type BlockStatus = {
 export function getBlockStatus(game: Game): BlockStatus {
   const dayStartIndex = findLastEventIndex(game, 'day_started')
   if (dayStartIndex === -1) return null
+  // The Virgin's nominator was today's one execution.
+  if (hasVirginExecutionToday(game)) return null
 
   let block: BlockStatus = null
 
@@ -1096,6 +1098,22 @@ export function getBlockStatus(game: Game): BlockStatus {
   }
 
   return block
+}
+
+/**
+ * The most votes anyone has had today, among those with enough to be executed.
+ * The next nominee has to beat it, even if a tie left nobody on the block.
+ */
+export function getVotesToBeat(game: Game): number {
+  const dayStartIndex = findLastEventIndex(game, 'day_started')
+  if (dayStartIndex === -1) return 0
+  return Math.max(
+    0,
+    ...game.history
+      .slice(dayStartIndex + 1)
+      .filter((e) => e.type === 'vote' && e.data.meetsThreshold === true)
+      .map((e) => e.data.voteCount as number),
+  )
 }
 
 /**
@@ -1146,7 +1164,8 @@ export function getVoteThreshold(state: GameState): number {
  * - Threshold: votes >= ceil(aliveCount / 2) to meet the minimum
  * - If the vote meets threshold AND is strictly higher than the current block,
  *   the nominee replaces whoever was on the block
- * - If it ties with the current block, nobody is on the block (tie = no execution)
+ * - If it ties with the most votes today, nobody is on the block (tie = no
+ *   execution), and later nominees still have to beat that number
  * - Execution is deferred to end of day via executeAtEndOfDay()
  */
 export function resolveVote(
@@ -1161,25 +1180,11 @@ export function resolveVote(
 
   const threshold = getVoteThreshold(state)
   const meetsThreshold = voteCount >= threshold
-  const currentBlock = getBlockStatus(game)
+  const votesToBeat = getVotesToBeat(game)
 
-  // Determine if this vote replaces the current block
-  let replacesBlock = false
-  let clearsBlock = false
-
-  if (meetsThreshold) {
-    if (!currentBlock) {
-      // No one on the block — this player takes it
-      replacesBlock = true
-    } else if (voteCount > currentBlock.voteCount) {
-      // Strictly more votes — replaces the block
-      replacesBlock = true
-    } else if (voteCount === currentBlock.voteCount) {
-      // Tie — clears the block (nobody executed)
-      clearsBlock = true
-    }
-    // If fewer votes than current block, nothing changes
-  }
+  // The most votes today takes the block, and matching them clears it.
+  const replacesBlock = meetsThreshold && voteCount > votesToBeat
+  const clearsBlock = meetsThreshold && voteCount === votesToBeat
 
   // Mark dead voters as having used their vote (only when detailed IDs available)
   const addEffects: Record<string, { type: string }[]> = {}
@@ -1296,29 +1301,6 @@ export function cancelNomination(
 export function executeAtEndOfDay(game: Game): Game {
   const block = getBlockStatus(game)
   if (!block) return game
-
-  // Check for a tie-clear that happened after the block was set
-  const dayStartIndex = findLastEventIndex(game, 'day_started')
-  for (let i = game.history.length - 1; i > dayStartIndex; i--) {
-    const entry = game.history[i]
-    if (entry.type === 'vote' && entry.data.clearsBlock === true) {
-      // The most recent clear is after the most recent block replacement
-      // Check if any replacesBlock entry comes after this clear
-      let hasBlockAfterClear = false
-      for (let j = i + 1; j < game.history.length; j++) {
-        if (
-          game.history[j].type === 'vote' &&
-          game.history[j].data.replacesBlock === true
-        ) {
-          hasBlockAfterClear = true
-          break
-        }
-      }
-      if (!hasBlockAfterClear) {
-        return game // Block was cleared by a tie, no execution
-      }
-    }
-  }
 
   const executeIntent: ExecuteIntent = {
     type: 'execute',
