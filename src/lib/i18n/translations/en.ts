@@ -364,6 +364,15 @@ const en: Translations = {
     actualRole: 'Actual: {role}',
     keepDefault: 'Default (no change)',
     keepOriginalTeam: '{team} (default)',
+    pairConfigHelp: 'Someone here can register as good or evil. Decide for each pair on its own.',
+    isEvilPair: 'Evil pair',
+    isNotEvilPair: 'Not a pair',
+    virginRegisterQuestion: 'Does {player} register as a Townsfolk?',
+    virginRegisterYes: 'Yes: {player} is executed',
+    virginRegisterNo: 'No: go to the vote',
+    slayerRegisterQuestion: 'Does {player} register as the Demon?',
+    slayerRegisterYes: 'Yes: {player} dies',
+    slayerRegisterNo: 'No: nothing happens',
 
     // Dawn Screen
     dawnTitle: 'Dawn',

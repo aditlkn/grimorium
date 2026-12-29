@@ -11,6 +11,8 @@ import {
   PlayerBooleanRevealScreen,
   StorytellerBooleanScreen,
 } from '../../../../../components/screens/SectsAndVioletsActionScreens'
+import { useRegistration } from '../../../../../components/night_steps/useRegistration'
+import { getNominatorsToday } from '../../../../game'
 import { didMinionNominateToday } from '../helpers'
 import { getFalseInfoMode, shouldForceFalseInfo } from '../../../runtime-helpers'
 
@@ -34,10 +36,21 @@ const definition: RoleDefinition = {
   NightAction: ({ state, game, player, onComplete }) => {
     const { language } = useI18n()
     const roleT = getRoleTranslations('town_crier', language)
-    const actualValue = didMinionNominateToday(game)
+    const today = getNominatorsToday(game)
+    const registration = useRegistration({
+      game,
+      state,
+      player,
+      icon: 'conciergeBell',
+      targets: state.players.filter((candidate) => today.has(candidate.id)),
+      context: 'roleTeam',
+      team: 'minion',
+    })
+    const actualValue = didMinionNominateToday(game, player, registration.state)
     const falseInfoMode = getFalseInfoMode(state, player)
     const malfunctioning = shouldForceFalseInfo(state, player)
-    const [shownValue, setShownValue] = useState(actualValue)
+    const [falseValue, setFalseValue] = useState<boolean | null>(null)
+    const shownValue = falseValue ?? actualValue
     const [phase, setPhase] = useState<'configure' | 'show_result'>(
       malfunctioning ? 'configure' : 'show_result',
     )
@@ -65,6 +78,8 @@ const definition: RoleDefinition = {
       })
     }
 
+    if (registration.step) return registration.step
+
     if (phase === 'configure') {
       return (
         <StorytellerBooleanScreen
@@ -75,7 +90,7 @@ const definition: RoleDefinition = {
           falseLabel={roleT.noLabel}
           falseInfoMode={falseInfoMode}
           onSelect={(value) => {
-            setShownValue(value)
+            setFalseValue(value)
             setPhase('show_result')
           }}
         />

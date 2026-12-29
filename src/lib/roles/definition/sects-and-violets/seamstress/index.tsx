@@ -11,10 +11,12 @@ import { PlayerPickerList } from '../../../../../components/inputs'
 import { Button, Icon } from '../../../../../components/atoms'
 import { ScreenFooter } from '../../../../../components/layouts/ScreenFooter'
 import { PlayerFacingScreen } from '../../../../../components/layouts/PlayerFacingScreen'
+import { HandbackButton } from '../../../../../components/layouts'
 import {
   PlayerBooleanRevealScreen,
   StorytellerBooleanScreen,
 } from '../../../../../components/screens/SectsAndVioletsActionScreens'
+import { useRegistration } from '../../../../../components/night_steps/useRegistration'
 import { playersShareAlignment } from '../helpers'
 import { getFalseInfoMode, shouldForceFalseInfo } from '../../../runtime-helpers'
 
@@ -44,7 +46,7 @@ const definition: RoleDefinition = {
 
   RoleReveal: DefaultRoleReveal,
 
-  NightAction: ({ state, player, onComplete }) => {
+  NightAction: ({ game, state, player, onComplete }) => {
     const { t, language } = useI18n()
     const roleT = getRoleTranslations('seamstress', language)
     const falseInfoMode = getFalseInfoMode(state, player)
@@ -55,10 +57,23 @@ const definition: RoleDefinition = {
     const [selectedIds, setSelectedIds] = useState<string[]>([])
     const [shownValue, setShownValue] = useState(false)
 
+    const registration = useRegistration({
+      game,
+      state,
+      player,
+      icon: 'shirt',
+      targets: state.players.filter(({ id }) => selectedIds.includes(id)),
+      context: 'alignment',
+    })
     const sameAlignment = useMemo(() => {
       if (selectedIds.length !== 2) return false
-      return playersShareAlignment(state, player, selectedIds[0], selectedIds[1])
-    }, [player, selectedIds, state])
+      return playersShareAlignment(
+        registration.state,
+        player,
+        selectedIds[0],
+        selectedIds[1],
+      )
+    }, [player, selectedIds, registration.state])
 
     const playerNames = selectedIds.map(
       (id) => state.players.find((candidate) => candidate.id === id)?.name ?? t.ui.unknownPlayer,
@@ -111,6 +126,8 @@ const definition: RoleDefinition = {
         />
       )
     }
+
+    if (phase === 'show_result' && registration.step) return registration.step
 
     if (phase === 'show_result') {
       return (
@@ -188,7 +205,8 @@ const definition: RoleDefinition = {
               >
                 {roleT.waitLabel}
               </Button>
-              <Button
+              {/* The Storyteller decides next, so always take the device back */}
+              <HandbackButton
                 onClick={() => {
                   if (selectedIds.length !== 2) return
                   if (malfunctioning) {
@@ -203,7 +221,7 @@ const definition: RoleDefinition = {
                 variant='primary'
               >
                 {roleT.confirmChoiceLabel}
-              </Button>
+              </HandbackButton>
             </div>
           </ScreenFooter>
         </div>

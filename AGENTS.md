@@ -349,7 +349,7 @@ const steps: NightStep[] = useMemo(() => {
 
 | Role | Steps | Notes |
 |------|-------|-------|
-| **Chef** | (1) Configure Perceptions (cond.), (2) Show Result | Perception config when ambiguous alignment players exist |
+| **Chef** | (1) Configure Perceptions (cond.), (2) Show Result | Perception config when a pair could count or not |
 | **Empath** | (1) Configure Perceptions (cond.), (2) Show Result | Scoped to alive neighbors only |
 | **Undertaker** | (1) Configure Perceptions (cond.), (2) Show Role | Scoped to the executed player |
 | **Fortune Teller** | (1) Assign Red Herring (cond.), (2) Select players, (3) Configure Malfunction (cond.), (4) Show Result | Red Herring step only on night 1 |
@@ -472,7 +472,7 @@ type EffectDefinition = {
 | `used_dead_vote` | game.ts | Dead player used their one vote | `preventsVoting` |
 | `safe` | Soldier (permanent), Monk (nightly) | Protection from death | `handlers`: prevents kill intents |
 | `red_herring` | Fortune Teller | False positive for FT checks | No handlers (checked directly by FT) |
-| `pure` | Virgin | Townsfolk nominators get executed | `handlers`: intercepts nominations |
+| `pure` | Virgin | Townsfolk nominators get executed | `handlers`: intercepts nominations, requests UI if the nominator could register as a Townsfolk |
 | `slayer_bullet` | Slayer | One-shot day kill | `dayActions`: SlayerActionScreen |
 | `bounce` | Mayor | Redirects kills to another player | `handlers`: requests UI, redirects kill |
 | `martyrdom` | Saint | Evil wins if executed | `winConditions`: after_execution |
@@ -780,7 +780,7 @@ canRegisterAsAlignment(reclusePlayer, "evil"); // true (recluse_misregister decl
 canRegisterAsAlignment(villagerPlayer, "evil"); // false
 ```
 
-#### `getAmbiguousPlayers(players, context)`
+#### `getAmbiguousPlayers(players, context, team?)`
 
 Returns the subset of `players` that have effects declaring `canRegisterAs` for the given perception context. This is how roles detect "do I need a perception config step?" **without referencing any specific role or effect**.
 
@@ -788,6 +788,10 @@ Returns the subset of `players` that have effects declaring `canRegisterAs` for 
 const ambiguous = getAmbiguousPlayers(state.players.filter(isAlive), "alignment");
 // Returns players with effects that declare canRegisterAs.alignments (e.g., Recluse)
 ```
+
+Pass `team` when the ability looks for one team, so the storyteller is only asked about players who could be on it or not. For example, the Fortune Teller passes `"demon"`, which leaves out the Spy.
+
+A drunk or poisoned Spy or Recluse registers as what they are, so none of these utilities return them and `perceive()` ignores their `perceiveAs` data.
 
 Context matching rules:
 - `"alignment"` → checks `canRegisterAs.alignments`
@@ -842,6 +846,18 @@ Roles like Chef and Empath follow this pattern:
 6. The result is shown to the player and recorded in history as usual
 
 This keeps perception configuration **fully modular** — roles detect ambiguity through `canRegisterAs` declarations on effects, not by checking for specific roles.
+
+### Registration Outside That Pattern
+
+The storyteller decides how a Spy or Recluse registers each time an ability looks at them:
+
+- **Chef** — decided for each pair, as a Recluse can count with one neighbour and not the other. See `chef/pairs.ts` and `PairRegistrationStep`.
+- **Washerwoman, Librarian, Investigator** — "nobody" is offered when everyone they could be shown might register as something else.
+- **Virgin** — the `pure` handler returns `request_ui` when the nominator could register as a Townsfolk. The app uses `resolveNomination()`, which can pause for the answer; `nominate()` can't, and leaves the game as it was.
+- **Slayer** — asks when the target could register as the Demon. The game goes on if they die.
+- **Oracle, Seamstress, Dreamer, Flowergirl, Town Crier** — `useRegistration()` shows `PerceptionConfigStep` and returns the state to work the answer out from.
+
+Effects and the screens they import must use `getRegistrations()` from `effects`, not `pipeline/perception`, which depends on `effects`.
 
 ### How to Add Perception Modifiers
 

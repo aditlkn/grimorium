@@ -340,6 +340,15 @@ export type Translations = {
     actualRole: string
     keepDefault: string
     keepOriginalTeam: string
+    pairConfigHelp: string
+    isEvilPair: string
+    isNotEvilPair: string
+    virginRegisterQuestion: string
+    virginRegisterYes: string
+    virginRegisterNo: string
+    slayerRegisterQuestion: string
+    slayerRegisterYes: string
+    slayerRegisterNo: string
 
     // Dawn Screen
     dawnTitle: string

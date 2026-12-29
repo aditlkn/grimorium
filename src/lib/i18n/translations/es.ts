@@ -368,6 +368,15 @@ const es: Translations = {
     actualRole: 'Real: {role}',
     keepDefault: 'Por defecto (sin cambio)',
     keepOriginalTeam: '{team} (por defecto)',
+    pairConfigHelp: 'Alguien aquí puede registrarse como bueno o malvado. Decide para cada pareja por separado.',
+    isEvilPair: 'Pareja malvada',
+    isNotEvilPair: 'No es pareja',
+    virginRegisterQuestion: '¿{player} se registra como Aldeano?',
+    virginRegisterYes: 'Sí: {player} es ejecutado',
+    virginRegisterNo: 'No: pasar a la votación',
+    slayerRegisterQuestion: '¿{player} se registra como el Demonio?',
+    slayerRegisterYes: 'Sí: {player} muere',
+    slayerRegisterNo: 'No: no pasa nada',
 
     // Dawn Screen
     dawnTitle: 'Amanecer',

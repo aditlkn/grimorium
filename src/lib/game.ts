@@ -39,7 +39,8 @@ import {
   getFalseInfoMode,
   type FalseInfoMode,
 } from './roles/runtime-helpers'
-import { NominateIntent, ExecuteIntent } from './pipeline/types'
+import { NominateIntent,
+  PipelineResult, ExecuteIntent } from './pipeline/types'
 import type { WinConditionTrigger } from './pipeline/types'
 import { trackEvent } from './analytics'
 
@@ -1030,27 +1031,28 @@ export function nominate(
   nominatorId: string,
   nomineeId: string,
 ): Game {
-  const state = getCurrentState(game)
-  const nominator = state.players.find((p) => p.id === nominatorId)
-  const nominee = state.players.find((p) => p.id === nomineeId)
-
-  if (!nominator || !nominee) return game
-
-  const intent: NominateIntent = {
-    type: 'nominate',
-    nominatorId,
-    nomineeId,
-  }
-
-  const result = resolveIntent(intent, state, game)
-
-  // Nominations never require UI input, so result is always resolved or prevented
-  if (result.type === 'needs_input') {
-    // This shouldn't happen, but handle gracefully
-    return game
-  }
+  const result = resolveNomination(game, nominatorId, nomineeId)
+  // Only the Storyteller can answer: see `resolveNomination`.
+  if (!result || result.type === 'needs_input') return game
 
   return applyPipelineChanges(game, result.stateChanges)
+}
+
+/**
+ * Runs a nomination through the pipeline without applying it. It may need the
+ * Storyteller's input, as when a Spy nominates the Virgin.
+ */
+export function resolveNomination(
+  game: Game,
+  nominatorId: string,
+  nomineeId: string,
+): PipelineResult | null {
+  const state = getCurrentState(game)
+  const isPlaying = (id: string) => state.players.some((p) => p.id === id)
+  if (!isPlaying(nominatorId) || !isPlaying(nomineeId)) return null
+
+  const intent: NominateIntent = { type: 'nominate', nominatorId, nomineeId }
+  return resolveIntent(intent, state, game)
 }
 
 // ============================================================================
