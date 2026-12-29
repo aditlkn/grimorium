@@ -17,10 +17,13 @@ export const PlayerFacingContext = createContext<PlayerFacingContextType>({
  */
 export type HandbackContextType = {
   requestHandback: (callback: () => void) => void
+  /** Whether a player is looking at the screen. */
+  isPlayerFacing: boolean
 }
 
 export const HandbackContext = createContext<HandbackContextType>({
   requestHandback: (cb) => cb(),
+  isPlayerFacing: false,
 })
 
 export function useHandback() {

@@ -1130,6 +1130,10 @@ screens/   → Full screens: GameScreen, RoleRevelationScreen, SetupActionsScree
 
 **`NightStepListLayout`** — Landing page shown when a night action begins. Displays a numbered step list with role header and status tracking. Every role with a `NightAction` starts here before entering its actual action flow. See [§4: Night Action Steps](#night-action-steps-nightsteplistlayout) for details.
 
+### Picking Players
+
+`PlayerPickerList` shows characters and effects to the storyteller. Inside a `PlayerFacingScreen` it hides them by itself, leaving names and who is dead.
+
 ### Game-Specific Items
 
 **`PerceptionConfigStep`** — Narrator-only screen for configuring how ambiguous players register for an information ability. Used as a step within multi-step night actions. See [§7: PerceptionConfigStep](#perceptionconfigstep-component) for details.

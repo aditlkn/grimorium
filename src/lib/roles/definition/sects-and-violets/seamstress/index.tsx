@@ -8,7 +8,7 @@ import {
 } from '../../../../i18n'
 import { DefaultRoleReveal } from '../../../../../components/items/DefaultRoleReveal'
 import { PlayerPickerList } from '../../../../../components/inputs'
-import { Button, Icon } from '../../../../../components/atoms'
+import { Icon } from '../../../../../components/atoms'
 import { ScreenFooter } from '../../../../../components/layouts/ScreenFooter'
 import { PlayerFacingScreen } from '../../../../../components/layouts/PlayerFacingScreen'
 import { HandbackButton } from '../../../../../components/layouts'
@@ -183,7 +183,7 @@ const definition: RoleDefinition = {
 
           <ScreenFooter borderColor='border-amber-500/30'>
             <div className='flex w-full gap-3'>
-              <Button
+              <HandbackButton
                 onClick={() =>
                   onComplete({
                     entries: [
@@ -204,7 +204,7 @@ const definition: RoleDefinition = {
                 variant='secondary'
               >
                 {roleT.waitLabel}
-              </Button>
+              </HandbackButton>
               {/* The Storyteller decides next, so always take the device back */}
               <HandbackButton
                 onClick={() => {
