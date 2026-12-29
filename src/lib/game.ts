@@ -1588,6 +1588,23 @@ export function getLastNightDeaths(game: Game): string[] {
 }
 
 /**
+ * Get the player IDs of players the whole table knows to be dead. During the
+ * night that is whoever was dead when it began: news of tonight waits for dawn.
+ */
+export function getPubliclyDead(game: Game): Set<string> {
+  const now = getCurrentState(game)
+  const nightStart =
+    now.phase === 'night'
+      ? game.history[findLastEventIndex(game, 'night_started')]?.stateAfter
+      : undefined
+  return new Set(
+    (nightStart ?? now).players
+      .filter((player) => hasEffect(player, 'dead'))
+      .map((player) => player.id),
+  )
+}
+
+/**
  * Get the set of player IDs who have nominated today.
  */
 export function getNominatorsToday(game: Game): Set<string> {

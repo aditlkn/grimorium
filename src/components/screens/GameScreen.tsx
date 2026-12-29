@@ -11,6 +11,7 @@ import {
   applyNightAction,
   skipNightAction,
   resolveNomination,
+  getPubliclyDead,
   cancelNomination,
   resolveVote,
   executeAtEndOfDay,
@@ -169,8 +170,11 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
   // Player-facing state — set by PlayerFacingScreen wrapper inside NightAction components
   const [isPlayerFacing, setIsPlayerFacing] = useState(false)
   const playerFacingCtx = useMemo(
-    () => ({ setPlayerFacing: setIsPlayerFacing }),
-    [],
+    () => ({
+      setPlayerFacing: setIsPlayerFacing,
+      publiclyDead: getPubliclyDead(game),
+    }),
+    [game],
   )
 
   const state = getCurrentState(game)

@@ -8,9 +8,10 @@ import {
 } from '../../../../i18n'
 import { DefaultRoleReveal } from '../../../../../components/items/DefaultRoleReveal'
 import { PlayerPickerList } from '../../../../../components/inputs'
-import { Button, Icon } from '../../../../../components/atoms'
+import { Icon } from '../../../../../components/atoms'
 import { ScreenFooter } from '../../../../../components/layouts/ScreenFooter'
 import { PlayerFacingScreen } from '../../../../../components/layouts/PlayerFacingScreen'
+import { HandbackButton } from '../../../../../components/layouts'
 import { isRoleMalfunctioning } from '../../../runtime-helpers'
 
 import en from './i18n/en'
@@ -98,7 +99,7 @@ const definition: RoleDefinition = {
             />
           </div>
           <ScreenFooter borderColor='border-red-500/30'>
-            <Button
+            <HandbackButton
               onClick={complete}
               disabled={!selectedTargetId}
               fullWidth
@@ -106,7 +107,7 @@ const definition: RoleDefinition = {
               variant='evil'
             >
               {roleT.confirmChoiceLabel}
-            </Button>
+            </HandbackButton>
           </ScreenFooter>
         </div>
       </PlayerFacingScreen>

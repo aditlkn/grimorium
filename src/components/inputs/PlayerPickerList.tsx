@@ -1,3 +1,4 @@
+import { useContext } from 'react'
 import { PlayerState, hasEffect } from '../../lib/types'
 import {
   getCurrentAlignment,
@@ -9,7 +10,7 @@ import { getEffect } from '../../lib/effects'
 import { useI18n, getRoleName as getRegistryRoleName } from '../../lib/i18n'
 import { Icon } from '../atoms'
 import { IconName } from '../atoms/icon'
-import { useHandback } from '../context/PlayerFacingContext'
+import { PlayerFacingContext, useHandback } from '../context/PlayerFacingContext'
 import { PlayerRoleIcon, filterVisibleEffects } from '../items/PlayerRoleIcon'
 import {
   PlayerCard,
@@ -68,7 +69,8 @@ type PlayerPickerListProps = {
 
 /**
  * Players to pick from, with their characters and effects. Inside a
- * `PlayerFacingScreen` it shows only names and who is dead.
+ * `PlayerFacingScreen` it shows only names and who was dead before
+ * tonight.
  */
 export function PlayerPickerList({
   players,
@@ -82,6 +84,7 @@ export function PlayerPickerList({
 }: PlayerPickerListProps) {
   const { t, language } = useI18n()
   const { isPlayerFacing } = useHandback()
+  const { publiclyDead } = useContext(PlayerFacingContext)
 
   const isAtMax =
     selectionCount !== null &&
@@ -104,7 +107,7 @@ export function PlayerPickerList({
           icon={<Icon name='user' size='xl' className='text-parchment-400' />}
           isSelected={isSelected}
           isDisabled={isDisabled}
-          isDead={isDead}
+          isDead={publiclyDead?.has(player.id) ?? isDead}
           variant={variant}
           onClick={() => onSelect(player.id)}
         />

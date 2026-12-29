@@ -2,6 +2,8 @@ import { createContext, useContext } from 'react'
 
 export type PlayerFacingContextType = {
   setPlayerFacing: (value: boolean) => void
+  /** Who players may see as dead, without tonight's deaths. */
+  publiclyDead?: Set<string>
 }
 
 export const PlayerFacingContext = createContext<PlayerFacingContextType>({

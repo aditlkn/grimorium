@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { applyPipelineChanges, applyPerceptionOverrides } from '../pipeline'
 import { canRegisterAsTeam, getAmbiguousPlayers, perceive } from '../pipeline'
-import { hasVirginExecutionToday, resolveNomination } from '../game'
+import {
+  getPubliclyDead,
+  hasVirginExecutionToday,
+  resolveNomination,
+} from '../game'
 import { getRole } from '../roles'
 import {
   arePreparedPairsCurrent,
@@ -187,5 +191,26 @@ describe('abilities about what happened today', () => {
     expect(
       didDemonVoteToday(game, observer, as({ recluse: { roleTeam: 'demon' } })),
     ).toBe(true)
+  })
+})
+
+describe('who players may see as dead', () => {
+  const before = [addEffectTo(seat('saint'), 'dead'), seat('chef')]
+  const after = [before[0], addEffectTo(before[1], 'dead')]
+  const dead = (phase: 'night' | 'day') => [
+    ...getPubliclyDead(
+      makeGameWithHistory(
+        [
+          { type: 'night_started' },
+          { type: 'night_action', stateOverrides: { players: after, phase } },
+        ],
+        makeState({ phase: 'night', players: before }),
+      ),
+    ),
+  ]
+
+  it("leaves out tonight's deaths until morning", () => {
+    expect(dead('night')).toEqual(['saint'])
+    expect(dead('day')).toEqual(['saint', 'chef'])
   })
 })
