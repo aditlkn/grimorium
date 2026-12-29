@@ -9,6 +9,7 @@ import {
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('washerwoman', 'en', en)
 registerRoleTranslations('washerwoman', 'es', es)
@@ -33,6 +34,7 @@ const washerwomanConfig: InfoRoleConfig = {
 
 const definition: RoleDefinition = {
   id: 'washerwoman',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'shirt',
   nightOrder: 10,

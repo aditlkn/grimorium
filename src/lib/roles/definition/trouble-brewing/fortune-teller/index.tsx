@@ -42,6 +42,7 @@ import { getCurrentRoleTeam } from '../../../../identity'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('fortune_teller', 'en', en)
 registerRoleTranslations('fortune_teller', 'es', es)
@@ -184,6 +185,7 @@ function FortuneTellerSetupAction({
 
 const definition: RoleDefinition = {
   id: 'fortune_teller',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'eye',
   nightOrder: 15,

@@ -4,12 +4,14 @@ import { DefaultRoleReveal } from '../../../../../components/items/DefaultRoleRe
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('soldier', 'en', en)
 registerRoleTranslations('soldier', 'es', es)
 
 const definition: RoleDefinition = {
   id: 'soldier',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'shield',
   nightOrder: null, // Soldier doesn't wake at night - passive ability

@@ -32,6 +32,7 @@ import { getFalseInfoMode, shouldForceFalseInfo } from '../../../runtime-helpers
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('empath', 'en', en)
 registerRoleTranslations('empath', 'es', es)
@@ -44,6 +45,7 @@ type Phase =
 
 const definition: RoleDefinition = {
   id: 'empath',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'handHeart',
   nightOrder: 14,

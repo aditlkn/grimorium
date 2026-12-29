@@ -24,6 +24,7 @@ import { canActWhileDeadUnderVigormortis } from '../../../runtime-helpers'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('spy', 'en', en)
 registerRoleTranslations('spy', 'es', es)
@@ -32,6 +33,7 @@ type Phase = 'step_list' | 'view_grimoire'
 
 const definition: RoleDefinition = {
   id: 'spy',
+  guide,
   roleTeam: 'minion',
   icon: 'hatGlasses',
   nightOrder: 36,

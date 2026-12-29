@@ -4,12 +4,14 @@ import { registerRoleTranslations } from '../../../../i18n'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('saint', 'en', en)
 registerRoleTranslations('saint', 'es', es)
 
 const definition: RoleDefinition = {
   id: 'saint',
+  guide,
   roleTeam: 'outsider',
   icon: 'starNorth',
   nightOrder: null, // Doesn't wake at night — passive ability

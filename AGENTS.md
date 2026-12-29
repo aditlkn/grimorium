@@ -1193,6 +1193,7 @@ When adding a new role or effect, add translations in **both** `src/lib/i18n/tra
 7. **Add translations:**
    - Add to `en.ts` and `es.ts` under `roles[roleId]`
    - Add effect translations if new effects were created
+   - Teach players the character in a `guide.ts` next to the definition, set as `guide` on it (see `src/lib/roles/guide.ts`). Both languages go in that one file. `/roles/<id>` shows it. Every Trouble Brewing character has one; other scripts don't yet
 
 8. **Never modify `game.ts`** for role-specific logic. Use effects and the pipeline instead.
 

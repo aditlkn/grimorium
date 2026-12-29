@@ -21,6 +21,7 @@ import { Icon } from '../../../../../components/atoms'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('scarlet_woman', 'en', en)
 registerRoleTranslations('scarlet_woman', 'es', es)
@@ -42,6 +43,7 @@ type Phase = 'step_list' | 'show_evil_team'
  */
 const definition: RoleDefinition = {
   id: 'scarlet_woman',
+  guide,
   roleTeam: 'minion',
   icon: 'rose',
   nightOrder: 4, // Very early — just show info, before action roles

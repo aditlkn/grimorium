@@ -35,6 +35,7 @@ import { getRoleTeamId } from '../../../../identity'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('undertaker', 'en', en)
 registerRoleTranslations('undertaker', 'es', es)
@@ -73,6 +74,7 @@ type Phase =
 
 const definition: RoleDefinition = {
   id: 'undertaker',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'shovel',
   nightOrder: 40, // Wakes late, after deaths are resolved
