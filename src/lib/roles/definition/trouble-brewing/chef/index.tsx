@@ -29,6 +29,7 @@ import { canReusePreparedInfo, getFalseInfoMode, shouldForceFalseInfo } from '..
 import { arePreparedPairsCurrent, getEvilPairs } from './pairs'
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('chef', 'en', en)
 registerRoleTranslations('chef', 'es', es)
@@ -43,6 +44,7 @@ export { countEvilPairs } from './pairs'
 
 const definition: RoleDefinition = {
   id: 'chef',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'chefHat',
   nightOrder: 13,

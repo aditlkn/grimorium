@@ -20,6 +20,7 @@ import { isMalfunctioning } from '../../../../effects'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('monk', 'en', en)
 registerRoleTranslations('monk', 'es', es)
@@ -61,6 +62,7 @@ export function buildMonkAction(
 
 const definition: RoleDefinition = {
   id: 'monk',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'church',
   nightOrder: 20, // Monk wakes before the Demon

@@ -4,12 +4,14 @@ import { registerRoleTranslations } from '../../../../i18n'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('virgin', 'en', en)
 registerRoleTranslations('virgin', 'es', es)
 
 const definition: RoleDefinition = {
   id: 'virgin',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'flower',
   nightOrder: null, // Doesn't wake at night - passive ability

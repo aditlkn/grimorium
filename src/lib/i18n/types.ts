@@ -39,6 +39,25 @@ export type Translations = {
     language: string
   }
 
+  // Character guides in the Roles Library
+  guide: {
+    title: string
+    help: string
+    tips: string
+    you: string
+    believes: string
+    becomes: string
+    seenAs: string
+    marks: {
+      chosen: string
+      dead: string
+      executed: string
+      nominates: string
+      poisoned: string
+      protected: string
+    }
+  }
+
   // New Game Flow
   newGame: {
     stepOf: string

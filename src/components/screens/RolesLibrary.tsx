@@ -6,7 +6,8 @@ import { getTeam, TeamId } from '../../lib/teams'
 import { useI18n, getRoleName, getRoleDescription } from '../../lib/i18n'
 import { Icon, BackButton } from '../atoms'
 import { RoleCard } from '../items/RoleCard'
-import { TeamBackground, CardLink } from '../items/TeamBackground'
+import { RoleGuideSection } from '../items/RoleGuideSection'
+import { TeamBackground } from '../items/TeamBackground'
 import { MysticDivider } from '../items'
 import { cn } from '../../lib/utils'
 
@@ -56,46 +57,61 @@ export function RolesLibrary({
     const selectedTeam = getTeam(selectedTeamId)
 
     const currentIndex = allRoleIds.indexOf(selectedRoleId)
-    const goToPrev = () => {
-      const prevIndex =
-        (currentIndex - 1 + allRoleIds.length) % allRoleIds.length
-      onSelectRole(allRoleIds[prevIndex])
-    }
-    const goToNext = () => {
-      const nextIndex = (currentIndex + 1) % allRoleIds.length
-      onSelectRole(allRoleIds[nextIndex])
-    }
+    const prevRoleId =
+      allRoleIds[(currentIndex - 1 + allRoleIds.length) % allRoleIds.length]
+    const nextRoleId = allRoleIds[(currentIndex + 1) % allRoleIds.length]
+    const goToPrev = () => onSelectRole(prevRoleId)
+    const goToNext = () => onSelectRole(nextRoleId)
+    const arrowClass = selectedTeam.isEvil
+      ? 'text-red-400/50 hover:text-red-300 hover:bg-red-900/20'
+      : 'text-parchment-400/50 hover:text-parchment-200 hover:bg-white/10'
 
     return (
       <TeamBackground teamId={selectedTeamId}>
-        {/* Navigation arrows */}
-        <button
-          onClick={goToPrev}
-          className={cn(
-            'absolute left-1 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full flex items-center justify-center transition-colors',
-            selectedTeam.isEvil
-              ? 'text-red-400/50 hover:text-red-300 hover:bg-red-900/20'
-              : 'text-parchment-400/50 hover:text-parchment-200 hover:bg-white/10',
-          )}
-        >
-          <Icon name='chevronLeft' size='xl' />
-        </button>
-        <button
-          onClick={goToNext}
-          className={cn(
-            'absolute right-1 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full flex items-center justify-center transition-colors',
-            selectedTeam.isEvil
-              ? 'text-red-400/50 hover:text-red-300 hover:bg-red-900/20'
-              : 'text-parchment-400/50 hover:text-parchment-200 hover:bg-white/10',
-          )}
-        >
-          <Icon name='chevronRight' size='xl' />
-        </button>
+        <div className='absolute inset-0 flex flex-col'>
+          <div className='shrink-0 px-4 pt-2'>
+            <BackButton onClick={onDeselectRole} />
+          </div>
 
-        <RoleCard roleId={selectedRoleId} />
-        <CardLink onClick={onDeselectRole} isEvil={selectedTeam.isEvil}>
-          {t.common.back}
-        </CardLink>
+          {/* The key starts each character at the top. */}
+          <div
+            key={selectedRoleId}
+            className='flex-1 min-h-0 overflow-y-auto flex flex-col'
+          >
+            <div className='relative w-full max-w-2xl mx-auto my-auto px-4 pt-2 pb-8'>
+              <button
+                type='button'
+                onClick={goToPrev}
+                aria-label={getRoleName(prevRoleId, language)}
+                className={cn(
+                  'absolute left-1 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full flex items-center justify-center transition-colors',
+                  arrowClass,
+                )}
+              >
+                <Icon name='chevronLeft' size='xl' />
+              </button>
+              <RoleCard roleId={selectedRoleId} />
+              <button
+                type='button'
+                onClick={goToNext}
+                aria-label={getRoleName(nextRoleId, language)}
+                className={cn(
+                  'absolute right-1 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full flex items-center justify-center transition-colors',
+                  arrowClass,
+                )}
+              >
+                <Icon name='chevronRight' size='xl' />
+              </button>
+            </div>
+
+            {selectedRole?.guide && (
+              <RoleGuideSection
+                roleId={selectedRoleId}
+                guide={selectedRole.guide}
+              />
+            )}
+          </div>
+        </div>
       </TeamBackground>
     )
   }

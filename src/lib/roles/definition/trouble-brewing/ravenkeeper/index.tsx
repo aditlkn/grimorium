@@ -39,6 +39,7 @@ import { getRoleTeamId } from '../../../../identity'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('ravenkeeper', 'en', en)
 registerRoleTranslations('ravenkeeper', 'es', es)
@@ -84,6 +85,7 @@ type Phase =
 
 const definition: RoleDefinition = {
   id: 'ravenkeeper',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'birdHouse',
   nightOrder: 35,

@@ -4,6 +4,7 @@ import { DefaultRoleReveal } from '../../../../../components/items/DefaultRoleRe
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('baron', 'en', en)
 registerRoleTranslations('baron', 'es', es)
@@ -21,6 +22,7 @@ registerRoleTranslations('baron', 'es', es)
  */
 const definition: RoleDefinition = {
   id: 'baron',
+  guide,
   roleTeam: 'minion',
   icon: 'hatTop',
   nightOrder: null, // Learns the evil team in the shared Minion Info step

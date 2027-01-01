@@ -37,6 +37,24 @@ const es: Translations = {
     language: 'Idioma',
   },
 
+  guide: {
+    title: 'Cómo se juega',
+    help: 'Aquí ves el personaje real de cada uno. En una partida no lo verás.',
+    tips: 'Consejos',
+    you: 'Tú',
+    believes: 'Se cree: {role}',
+    becomes: 'Pasa a ser: {role}',
+    seenAs: 'Parece: {role}',
+    marks: {
+      chosen: 'Elección',
+      dead: 'Muerte',
+      executed: 'Ejecución',
+      nominates: 'Nomina',
+      poisoned: 'Veneno',
+      protected: 'Protección',
+    },
+  },
+
   newGame: {
     stepOf: 'Paso {step} de {total}',
     aboutRole: 'Sobre {role}',
