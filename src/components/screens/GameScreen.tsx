@@ -29,6 +29,7 @@ import {
   getNominatorsToday,
   getNomineesToday,
   getBlockStatus,
+  getVotesToBeat,
   hasVirginExecutionToday,
 } from '../../lib/game'
 import { isAlive } from '../../lib/types'
@@ -215,7 +216,6 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
         .map((player) => ({
           playerId: player!.id,
           playerName: player!.name,
-          roleId: player!.roleId,
         })),
     [],
   )
@@ -545,7 +545,6 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
         .map((p) => ({
           playerId: p!.id,
           playerName: p!.name,
-          roleId: p!.roleId,
         }))
 
       if (deadPlayers.length > 0) {
@@ -607,7 +606,6 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
           .map((p) => ({
             playerId: p!.id,
             playerName: p!.name,
-            roleId: p!.roleId,
           }))
         setScreen({ type: 'death_reveal', deaths: deadPlayers, next })
       } else {
@@ -1340,6 +1338,7 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
             state={state}
             nomineeId={screen.nomineeId}
             blockStatus={getBlockStatus(game)}
+            votesToBeat={getVotesToBeat(game)}
             onVoteComplete={handleVoteComplete}
             onCancel={handleCancelVote}
           />

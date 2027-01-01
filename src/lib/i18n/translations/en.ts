@@ -156,6 +156,7 @@ const en: Translations = {
     goesOnBlock: '{player} goes on the block!',
     notEnoughVotes: 'Not enough votes',
     tiedNoExecution: 'Tied \u2014 no execution',
+    tiedBlock: 'Tied at {count} votes, so nobody is on the block',
     currentBlock: '{player} on the block ({count} votes)',
     needMoreThan: 'Need more than {count} to replace',
     noOneOnBlock: 'No one on the block',

@@ -56,8 +56,12 @@ function findExecutedPlayerId(game: {
   if (lastDayStartIndex !== -1) {
     for (let i = lastDayStartIndex; i < game.history.length; i++) {
       const entry = game.history[i]
-      if (entry.type === 'execution') {
+      // They learn who died by execution: someone already dead didn't.
+      if (entry.type === 'execution' && !entry.data.wasAlreadyDead) {
         return entry.data.playerId as string
+      }
+      if (entry.type === 'virgin_execution') {
+        return entry.data.nominatorId as string
       }
     }
   }

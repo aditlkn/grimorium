@@ -38,6 +38,7 @@ import {
   perceive,
   canRegisterAsTeam,
 } from '../../lib/pipeline'
+import { getShownMarkers } from '../../lib/effects/definition/shown-player'
 import { getPreparedNightActionData } from '../../lib/game'
 import {
   getFalseInfoMode,
@@ -104,9 +105,16 @@ export function InfoRoleNightAction({
   config,
   state,
   player,
-  onComplete,
+  onComplete: finish,
   mode = 'night',
 }: Props) {
+  // The Grimoire shows who they saw, for the Storyteller and the Spy.
+  const onComplete: Props['onComplete'] = (result) =>
+    finish(
+      mode === 'prepare'
+        ? result
+        : { ...result, addEffects: getShownMarkers(result) },
+    )
   const { t, language } = useI18n()
   const roleT = getRoleTranslations(config.roleId, language)
   const labels = config.getLabels(roleT)

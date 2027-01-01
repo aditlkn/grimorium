@@ -6,6 +6,7 @@ import { registerEffectTranslations } from '../../../i18n'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import { isAlive } from '../../../types'
 
 registerEffectTranslations('pure', 'en', en)
 registerEffectTranslations('pure', 'es', es)
@@ -37,7 +38,8 @@ const pureHandler: IntentHandler = {
   appliesTo: (intent, effectPlayer) => {
     return (
       intent.type === 'nominate' &&
-      (intent as NominateIntent).nomineeId === effectPlayer.id
+      (intent as NominateIntent).nomineeId === effectPlayer.id &&
+      isAlive(effectPlayer)
     )
   },
   handle: (intent, effectPlayer, state) => {

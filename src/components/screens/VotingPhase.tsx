@@ -12,6 +12,8 @@ type Props = {
   state: GameState
   nomineeId: string
   blockStatus: BlockStatus
+  /** The most votes today, which may have been a tie. */
+  votesToBeat: number
   onVoteComplete: (
     voteCount: number,
     votedIds?: string[],
@@ -36,6 +38,7 @@ export function VotingPhase({
   state,
   nomineeId,
   blockStatus,
+  votesToBeat,
   onVoteComplete,
   onCancel,
 }: Props) {
@@ -109,9 +112,9 @@ export function VotingPhase({
   type VoteOutcome = 'goes_on_block' | 'replaces_block' | 'tied' | 'not_enough' | 'below_block'
   const getOutcome = (): VoteOutcome => {
     if (!meetsThreshold) return 'not_enough'
-    if (!blockStatus) return 'goes_on_block'
-    if (voteCount > blockStatus.voteCount) return 'replaces_block'
-    if (voteCount === blockStatus.voteCount) return 'tied'
+    if (voteCount > votesToBeat)
+      return blockStatus ? 'replaces_block' : 'goes_on_block'
+    if (voteCount === votesToBeat) return 'tied'
     return 'below_block'
   }
   const outcome = getOutcome()
@@ -197,22 +200,22 @@ export function VotingPhase({
       </div>
 
       {/* Current Block Info */}
-      {blockStatus && (
+      {votesToBeat > 0 && (
         <div className='px-4 max-w-lg mx-auto w-full'>
           <div className='bg-amber-900/20 border border-amber-500/30 rounded-lg p-3 mt-3'>
             <div className='flex items-center gap-2'>
               <Icon name='swords' size='sm' className='text-amber-400' />
               <span className='text-amber-200 text-sm'>
-                {interpolate(t.game.currentBlock, {
-                  player: blockStatus.playerName,
-                  count: blockStatus.voteCount,
-                })}
+                {blockStatus
+                  ? interpolate(t.game.currentBlock, {
+                      player: blockStatus.playerName,
+                      count: blockStatus.voteCount,
+                    })
+                  : interpolate(t.game.tiedBlock, { count: votesToBeat })}
               </span>
             </div>
             <p className='text-amber-400/60 text-xs mt-1 ml-6'>
-              {interpolate(t.game.needMoreThan, {
-                count: blockStatus.voteCount,
-              })}
+              {interpolate(t.game.needMoreThan, { count: votesToBeat })}
             </p>
           </div>
         </div>

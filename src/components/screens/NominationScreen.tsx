@@ -41,22 +41,23 @@ export function NominationScreen({
 
   const twinAnnotations = useMemo(() => {
     const annotations: Record<string, string> = {}
-    for (const player of alivePlayers) {
+    for (const player of state.players) {
       const twinEffect = player.effects.find((effect) => effect.type === 'evil_twin_link')
       if (!twinEffect) continue
       annotations[player.id] =
         twinEffect.data?.isEvilTwin === true ? t.game.evilTwinLabel : t.game.goodTwinLabel
     }
     return Object.keys(annotations).length > 0 ? annotations : undefined
-  }, [alivePlayers, t])
+  }, [state.players, t])
 
   // Players who are out for today are named below the cards instead.
   const nominators = alivePlayers.filter((p) => !nominatorsToday?.has(p.id))
-  const nominees = alivePlayers.filter((p) => !nomineesToday?.has(p.id))
+  // The dead can be nominated, but can't nominate.
+  const nominees = state.players.filter((p) => !nomineesToday?.has(p.id))
   const listNames = (players: PlayerState[]) =>
     players.map((p) => p.name).join(', ')
   const pastNominators = alivePlayers.filter((p) => nominatorsToday?.has(p.id))
-  const pastNominees = alivePlayers.filter((p) => nomineesToday?.has(p.id))
+  const pastNominees = state.players.filter((p) => nomineesToday?.has(p.id))
 
   return (
     <div className='min-h-app bg-gradient-to-b from-red-950 via-grimoire-blood to-grimoire-darker flex flex-col'>
@@ -134,7 +135,7 @@ export function NominationScreen({
               {t.game.nominatesVerb}
               {' '}
               <span className='font-medium text-red-300'>
-                {alivePlayers.find((p) => p.id === nominee)?.name}
+                {state.players.find((p) => p.id === nominee)?.name}
               </span>
               {' '}
               {t.game.forExecution}
