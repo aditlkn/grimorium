@@ -42,6 +42,7 @@ import { getCurrentRoleTeam } from '../../../../identity'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('fortune_teller', 'en', en)
 registerRoleTranslations('fortune_teller', 'es', es)
@@ -184,6 +185,7 @@ function FortuneTellerSetupAction({
 
 const definition: RoleDefinition = {
   id: 'fortune_teller',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'eye',
   nightOrder: 15,
@@ -216,7 +218,7 @@ const definition: RoleDefinition = {
 
   RoleReveal: DefaultRoleReveal,
 
-  NightAction: ({ state, player, onComplete }) => {
+  NightAction: ({ game, state, player, onComplete }) => {
     const { t, language } = useI18n()
 
     const roleT = getRoleTranslations('fortune_teller', language)
@@ -248,7 +250,7 @@ const definition: RoleDefinition = {
     const ambiguousPlayers = useMemo(
       () =>
         !falseInfo && selectPlayersDone
-          ? getAmbiguousPlayers(selectedPlayerObjects, 'roleTeam')
+          ? getAmbiguousPlayers(selectedPlayerObjects, 'roleTeam', 'demon')
           : [],
       [selectedPlayerObjects, falseInfo, selectPlayersDone],
     )
@@ -452,7 +454,8 @@ const definition: RoleDefinition = {
         <PerceptionConfigStep
           ambiguousPlayers={ambiguousPlayers}
           context='roleTeam'
-          state={state}
+          team='demon'
+          game={game}          state={state}
           roleIcon='eye'
           roleName={getRoleName('fortune_teller', language)}
           playerName={player.name}

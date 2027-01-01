@@ -5,7 +5,7 @@ import {
   ExecuteIntent,
   StateChanges,
 } from './types'
-import { GameState } from '../types'
+import { GameState, isAlive } from '../types'
 
 // ============================================================================
 // DEFAULT RESOLVERS
@@ -68,9 +68,13 @@ function resolveNominate(intent: Intent, _state: GameState): StateChanges {
 
 /**
  * Default execution resolution: kill the player and record the execution.
+ * A dead player can be executed, but they don't die again.
  */
-function resolveExecute(intent: Intent, _state: GameState): StateChanges {
+function resolveExecute(intent: Intent, state: GameState): StateChanges {
   const exec = intent as ExecuteIntent
+  const wasAlreadyDead = state.players.some(
+    (p) => p.id === exec.playerId && !isAlive(p),
+  )
   return {
     entries: [
       {
@@ -82,18 +86,23 @@ function resolveExecute(intent: Intent, _state: GameState): StateChanges {
             params: { player: exec.playerId },
           },
         ],
-        data: { playerId: exec.playerId },
+        data: {
+          playerId: exec.playerId,
+          ...(wasAlreadyDead ? { wasAlreadyDead } : {}),
+        },
       },
     ],
-    addEffects: {
-      [exec.playerId]: [
-        {
-          type: 'dead',
-          data: { cause: exec.cause },
-          expiresAt: 'never',
+    addEffects: wasAlreadyDead
+      ? {}
+      : {
+          [exec.playerId]: [
+            {
+              type: 'dead',
+              data: { cause: exec.cause },
+              expiresAt: 'never',
+            },
+          ],
         },
-      ],
-    },
   }
 }
 

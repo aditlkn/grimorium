@@ -159,7 +159,8 @@ The game controller provides pure functions that take a `Game` and return a new 
 | `startDay(game)` | Resolves night, announces deaths, expires effects, transitions to day |
 | `applyNightAction(game, result)` | Applies direct history entries and effects from a role's night action |
 | `nominate(game, nominatorId, nomineeId)` | Sends nomination through the Intent Pipeline |
-| `resolveVote(game, nomineeId, votesFor, votesAgainst)` | Processes vote, executes if majority |
+| `resolveVote(game, nomineeId, voteCount, votedIds)` | Records the vote and who is on the block |
+| `getVotesToBeat(game)` | The most votes today. A later nominee must beat it, even after a tie |
 | `checkWinCondition(state, game)` | Checks core + dynamic win conditions |
 | `checkEndOfDayWinConditions(state, game)` | Checks "end_of_day" trigger win conditions |
 | `endGame(game, winner)` | Ends game with a winner |
@@ -349,7 +350,7 @@ const steps: NightStep[] = useMemo(() => {
 
 | Role | Steps | Notes |
 |------|-------|-------|
-| **Chef** | (1) Configure Perceptions (cond.), (2) Show Result | Perception config when ambiguous alignment players exist |
+| **Chef** | (1) Configure Perceptions (cond.), (2) Show Result | Perception config when a pair could count or not |
 | **Empath** | (1) Configure Perceptions (cond.), (2) Show Result | Scoped to alive neighbors only |
 | **Undertaker** | (1) Configure Perceptions (cond.), (2) Show Role | Scoped to the executed player |
 | **Fortune Teller** | (1) Assign Red Herring (cond.), (2) Select players, (3) Configure Malfunction (cond.), (4) Show Result | Red Herring step only on night 1 |
@@ -472,7 +473,7 @@ type EffectDefinition = {
 | `used_dead_vote` | game.ts | Dead player used their one vote | `preventsVoting` |
 | `safe` | Soldier (permanent), Monk (nightly) | Protection from death | `handlers`: prevents kill intents |
 | `red_herring` | Fortune Teller | False positive for FT checks | No handlers (checked directly by FT) |
-| `pure` | Virgin | Townsfolk nominators get executed | `handlers`: intercepts nominations |
+| `pure` | Virgin | Townsfolk nominators get executed | `handlers`: intercepts nominations, requests UI if the nominator could register as a Townsfolk |
 | `slayer_bullet` | Slayer | One-shot day kill | `dayActions`: SlayerActionScreen |
 | `bounce` | Mayor | Redirects kills to another player | `handlers`: requests UI, redirects kill |
 | `martyrdom` | Saint | Evil wins if executed | `winConditions`: after_execution |
@@ -482,10 +483,13 @@ type EffectDefinition = {
 | `poisoned` | Poisoner (nightly) | Ability malfunction, expires at end of day (lasts night + day) | `poisonsAbility: true` — flag only, detected by `isMalfunctioning()` |
 | `drunk` | Drunk (permanent, via SetupAction) | Permanent malfunction + unconditional Drunk/Outsider perception | `poisonsAbility: true`, `perceptionModifiers`: always shows as Drunk/Outsider |
 
+`shown_right` and `shown_wrong` mark the players shown to a Washerwoman, Librarian or Investigator, for the Storyteller and the Spy. `InfoRoleNightAction` adds them; players' pickers never show them.
+
 ### Effect Lifecycle
 
 - **Creation**: Added via `initialEffects` on role definition, or via `addEffects` in night action results / pipeline state changes
 - **Expiration**: Effects can expire at `"end_of_night"`, `"end_of_day"`, or `"never"`. Expiration is handled by `expireEffects()` in `game.ts` during phase transitions.
+- **Lost abilities**: The Poisoner's poison ends as soon as they die or change character (`syncDerivedEffects()` in `stateSync.ts`)
 - **Manual management**: The narrator can add/remove effects via the Grimoire UI (`EditEffectsModal`)
 
 ### Registering a New Effect
@@ -668,16 +672,17 @@ If no handler prevents an intent, a **default resolver** runs:
 
 | Priority | Use Case |
 |----------|----------|
-| 1-5 | Redirect handlers (Bounce) — run before protection so redirect happens first |
-| 6-10 | Protection handlers (Safe) — can prevent after redirect |
-| 11-20 | Modification handlers — alter intent details |
+| 1-10 | Protection handlers (Safe) — a protected target survives and nothing else happens |
+| 11-20 | Redirect and modification handlers (Deflect, Scarlet Woman, starpass). A redirect restarts the pipeline, so the new target's protection still counts |
 | 21+ | Observation handlers — react without changing |
 
-### Example: Kill Intent Flow (Imp → Bounce → Safe)
+Executing a player who is already dead runs no handlers: the execution is recorded with `wasAlreadyDead: true` and nobody dies.
+
+### Example: Kill Intent Flow (Imp → Safe → Deflect)
 
 1. **Imp** emits `{ type: "kill", sourceId: "imp", targetId: "mayor", cause: "demon" }`
-2. Pipeline collects handlers: **Bounce** (priority 5), **Safe** (priority 10)
-3. **Bounce** handler: target has bounce effect → returns `request_ui` with `BounceRedirectUI`
+2. Pipeline collects handlers: **Safe** (priority 10), **Deflect** (priority 11)
+3. **Safe** handler: if the Mayor is protected → returns `prevent` and it ends here. Otherwise **Deflect** returns `request_ui` with `DeflectRedirectUI`
 4. Narrator selects new target → `resume()` called → returns `redirect` with new target
 5. Pipeline restarts with new intent `{ ...kill, targetId: "newTarget" }`
 6. **Safe** handler: if new target has safe effect → returns `prevent`; otherwise continues
@@ -780,7 +785,7 @@ canRegisterAsAlignment(reclusePlayer, "evil"); // true (recluse_misregister decl
 canRegisterAsAlignment(villagerPlayer, "evil"); // false
 ```
 
-#### `getAmbiguousPlayers(players, context)`
+#### `getAmbiguousPlayers(players, context, team?)`
 
 Returns the subset of `players` that have effects declaring `canRegisterAs` for the given perception context. This is how roles detect "do I need a perception config step?" **without referencing any specific role or effect**.
 
@@ -788,6 +793,10 @@ Returns the subset of `players` that have effects declaring `canRegisterAs` for 
 const ambiguous = getAmbiguousPlayers(state.players.filter(isAlive), "alignment");
 // Returns players with effects that declare canRegisterAs.alignments (e.g., Recluse)
 ```
+
+Pass `team` when the ability looks for one team, so the storyteller is only asked about players who could be on it or not. For example, the Fortune Teller passes `"demon"`, which leaves out the Spy.
+
+A drunk or poisoned Spy or Recluse registers as what they are, so none of these utilities return them and `perceive()` ignores their `perceiveAs` data.
 
 Context matching rules:
 - `"alignment"` → checks `canRegisterAs.alignments`
@@ -842,6 +851,18 @@ Roles like Chef and Empath follow this pattern:
 6. The result is shown to the player and recorded in history as usual
 
 This keeps perception configuration **fully modular** — roles detect ambiguity through `canRegisterAs` declarations on effects, not by checking for specific roles.
+
+### Registration Outside That Pattern
+
+The storyteller decides how a Spy or Recluse registers each time an ability looks at them:
+
+- **Chef** — decided for each pair, as a Recluse can count with one neighbour and not the other. See `chef/pairs.ts` and `PairRegistrationStep`.
+- **Washerwoman, Librarian, Investigator** — "nobody" is offered when everyone they could be shown might register as something else.
+- **Virgin** — the `pure` handler returns `request_ui` when the nominator could register as a Townsfolk. The app uses `resolveNomination()`, which can pause for the answer; `nominate()` can't, and leaves the game as it was.
+- **Slayer** — asks when the target could register as the Demon. The game goes on if they die.
+- **Oracle, Seamstress, Dreamer, Flowergirl, Town Crier** — `useRegistration()` shows `PerceptionConfigStep` and returns the state to work the answer out from.
+
+Effects and the screens they import must use `getRegistrations()` from `effects`, not `pipeline/perception`, which depends on `effects`.
 
 ### How to Add Perception Modifiers
 
@@ -1114,6 +1135,12 @@ screens/   → Full screens: GameScreen, RoleRevelationScreen, SetupActionsScree
 
 **`NightStepListLayout`** — Landing page shown when a night action begins. Displays a numbered step list with role header and status tracking. Every role with a `NightAction` starts here before entering its actual action flow. See [§4: Night Action Steps](#night-action-steps-nightsteplistlayout) for details.
 
+### Picking Players
+
+`PlayerPickerList` shows characters and effects to the storyteller. Inside a `PlayerFacingScreen` it hides them by itself, leaving names and who was dead before tonight (`getPubliclyDead()`).
+
+Any button in a `PlayerFacingScreen` that leads back to the storyteller must be a `HandbackButton`, whatever the player chose.
+
 ### Game-Specific Items
 
 **`PerceptionConfigStep`** — Narrator-only screen for configuring how ambiguous players register for an information ability. Used as a step within multi-step night actions. See [§7: PerceptionConfigStep](#perceptionconfigstep-component) for details.
@@ -1193,6 +1220,7 @@ When adding a new role or effect, add translations in **both** `src/lib/i18n/tra
 7. **Add translations:**
    - Add to `en.ts` and `es.ts` under `roles[roleId]`
    - Add effect translations if new effects were created
+   - Teach players the character in a `guide.ts` next to the definition, set as `guide` on it (see `src/lib/roles/guide.ts`). Both languages go in that one file. `/roles/<id>` shows it. Every Trouble Brewing character has one; other scripts don't yet
 
 8. **Never modify `game.ts`** for role-specific logic. Use effects and the pipeline instead.
 
@@ -1424,9 +1452,8 @@ Tests run as a required step in the CI/CD pipeline (`.github/workflows/deploy.ym
 
 ### Handler Priority Guidelines
 
-- **1-5**: Redirects (change the target before anything else checks)
-- **6-10**: Protection (prevent the action)
-- **11-20**: Modification (alter details without preventing)
+- **1-10**: Protection (prevent the action)
+- **11-20**: Redirects and modification (only reached if the target isn't protected)
 - **21+**: Observation (react without changing the outcome)
 
 ### File Naming Conventions

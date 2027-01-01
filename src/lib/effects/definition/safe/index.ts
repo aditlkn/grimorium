@@ -11,7 +11,7 @@ registerEffectTranslations('safe', 'es', es)
 
 const safeHandler: IntentHandler = {
   intentType: 'kill',
-  priority: 10, // After deflect (5) so redirected kills can still be blocked
+  priority: 10, // Before deflect (11), which runs this again for its new target
   appliesTo: (intent, effectPlayer) => {
     return (
       intent.type === 'kill' &&
@@ -55,6 +55,10 @@ const definition: EffectDefinition = {
   id: 'safe',
   icon: 'shield',
   defaultType: 'buff',
+  reminder: {
+    // The Soldier's own protection comes with the character.
+    describe: (instance) => (instance.data?.source === 'soldier' ? null : {}),
+  },
   persistence: (instance) => ({
     targetRoleChange:
       instance.data?.source === 'soldier' ? 'remove' : 'keep',

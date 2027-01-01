@@ -35,6 +35,7 @@ import { getRoleTeamId } from '../../../../identity'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('undertaker', 'en', en)
 registerRoleTranslations('undertaker', 'es', es)
@@ -56,8 +57,12 @@ function findExecutedPlayerId(game: {
   if (lastDayStartIndex !== -1) {
     for (let i = lastDayStartIndex; i < game.history.length; i++) {
       const entry = game.history[i]
-      if (entry.type === 'execution') {
+      // They learn who died by execution: someone already dead didn't.
+      if (entry.type === 'execution' && !entry.data.wasAlreadyDead) {
         return entry.data.playerId as string
+      }
+      if (entry.type === 'virgin_execution') {
+        return entry.data.nominatorId as string
       }
     }
   }
@@ -73,6 +78,7 @@ type Phase =
 
 const definition: RoleDefinition = {
   id: 'undertaker',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'shovel',
   nightOrder: 40, // Wakes late, after deaths are resolved
@@ -318,7 +324,7 @@ const definition: RoleDefinition = {
         <PerceptionConfigStep
           ambiguousPlayers={ambiguousPlayers}
           context='role'
-          state={state}
+          game={game}          state={state}
           roleIcon='shovel'
           roleName={getRoleName('undertaker', language)}
           playerName={player.name}

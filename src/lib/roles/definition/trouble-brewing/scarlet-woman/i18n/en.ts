@@ -9,10 +9,6 @@ const en = {
     { type: 'WIN', text: 'Keep a Demon alive to win.' },
   ],
 
-  // First night: evil team
-  evilTeamTitle: 'Your Evil Team',
-  evilTeamDescription: 'These are your fellow evil players.',
-
   // History
   history: {
     becameDemon: '{player} became the {role}',

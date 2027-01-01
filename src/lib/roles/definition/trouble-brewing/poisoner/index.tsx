@@ -15,6 +15,7 @@ import { canActWhileDeadUnderVigormortis } from '../../../runtime-helpers'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('poisoner', 'en', en)
 registerRoleTranslations('poisoner', 'es', es)
@@ -52,6 +53,7 @@ export function buildPoisonerAction(
 
 const definition: RoleDefinition = {
   id: 'poisoner',
+  guide,
   roleTeam: 'minion',
   icon: 'flask',
   nightOrder: 5,

@@ -32,6 +32,7 @@ import { getFalseInfoMode, shouldForceFalseInfo } from '../../../runtime-helpers
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('empath', 'en', en)
 registerRoleTranslations('empath', 'es', es)
@@ -44,6 +45,7 @@ type Phase =
 
 const definition: RoleDefinition = {
   id: 'empath',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'handHeart',
   nightOrder: 14,
@@ -83,7 +85,7 @@ const definition: RoleDefinition = {
 
   RoleReveal: DefaultRoleReveal,
 
-  NightAction: ({ state, player, onComplete }) => {
+  NightAction: ({ game, state, player, onComplete }) => {
     const { t, language } = useI18n()
     const [phase, setPhase] = useState<Phase>('step_list')
     const [perceptionOverrides, setPerceptionOverrides] = useState<
@@ -295,7 +297,7 @@ const definition: RoleDefinition = {
         <PerceptionConfigStep
           ambiguousPlayers={ambiguousPlayers}
           context='alignment'
-          state={state}
+          game={game}          state={state}
           roleIcon='handHeart'
           roleName={getRoleName('empath', language)}
           playerName={player.name}

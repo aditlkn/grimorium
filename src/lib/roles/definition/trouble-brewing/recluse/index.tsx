@@ -4,12 +4,14 @@ import { registerRoleTranslations } from '../../../../i18n'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('recluse', 'en', en)
 registerRoleTranslations('recluse', 'es', es)
 
 const definition: RoleDefinition = {
   id: 'recluse',
+  guide,
   roleTeam: 'outsider',
   icon: 'candleHolderLit',
   nightOrder: null, // Doesn't wake at night — passive ability

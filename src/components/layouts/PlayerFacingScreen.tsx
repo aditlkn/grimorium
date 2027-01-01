@@ -50,7 +50,7 @@ export function PlayerFacingScreen({
   )
 
   const handbackCtx = useMemo(
-    () => ({ requestHandback }),
+    () => ({ requestHandback, isPlayerFacing: true }),
     [requestHandback],
   )
 

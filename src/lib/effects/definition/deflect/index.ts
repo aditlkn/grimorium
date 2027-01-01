@@ -12,7 +12,9 @@ registerEffectTranslations('deflect', 'es', es)
 
 const deflectHandler: IntentHandler = {
   intentType: 'kill',
-  priority: 5, // Before safe (10) — redirect happens before protection check
+  // After safe (10): a protected Mayor doesn't die, so nobody dies instead.
+  // Whoever the kill moves to gets their own protection check.
+  priority: 11,
   appliesTo: (intent, effectPlayer) => {
     return (
       intent.type === 'kill' &&

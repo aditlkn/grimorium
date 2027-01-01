@@ -9,6 +9,7 @@ import {
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('librarian', 'en', en)
 registerRoleTranslations('librarian', 'es', es)
@@ -33,6 +34,7 @@ const librarianConfig: InfoRoleConfig = {
 
 const definition: RoleDefinition = {
   id: 'librarian',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'bookMarked',
   nightOrder: 11,

@@ -29,6 +29,10 @@ const definition: EffectDefinition = {
   id: 'drunk',
   icon: 'beer',
   defaultType: 'nerf',
+  reminder: {
+    describe: (instance) =>
+      instance.data?.actualRole === 'drunk' ? { line: 'tokenLineTheDrunk' } : {},
+  },
   poisonsAbility: true,
   perceptionModifiers: [
     {

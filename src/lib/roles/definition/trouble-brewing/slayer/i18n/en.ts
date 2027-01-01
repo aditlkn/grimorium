@@ -13,6 +13,8 @@ const en = {
   // History
   history: {
     killedDemon: '{slayer} shot {target} — they were the Demon!',
+    killedAsDemon:
+      '{slayer} shot {target} — they registered as the Demon and died',
     missed: '{slayer} shot {target} — nothing happened',
   },
 } as const

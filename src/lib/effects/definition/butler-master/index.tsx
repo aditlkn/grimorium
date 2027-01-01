@@ -83,6 +83,13 @@ const definition: EffectDefinition = {
   id: 'butler_master',
   icon: 'handHeart',
   defaultType: 'marker',
+  reminder: {
+    // The effect is on the Butler, but the token belongs beside their master.
+    describe: (instance, player) =>
+      typeof instance.data?.masterId === 'string'
+        ? { holderId: instance.data.masterId, otherId: player.id }
+        : null,
+  },
   persistence: {
     targetRoleChange: 'remove',
   },

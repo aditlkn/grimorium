@@ -22,6 +22,9 @@ const martyrdomWinCondition: WinConditionCheck = {
       return null
     }
 
+    // A dead Saint can be executed, but doesn't die by it.
+    if (lastEntry.data.wasAlreadyDead) return null
+
     // For regular execution, the executed player is in data.playerId
     // For virgin_execution, the nominator is executed (data.nominatorId)
     const executedId = (lastEntry.data.playerId ??

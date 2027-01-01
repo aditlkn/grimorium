@@ -11,11 +11,13 @@ const en = {
   ],
 
   // NightAction UI
-  spyGrimoireTitle: 'The Grimoire',
-  spyGrimoireDescription: 'You may see all players and their roles.',
-  spyMalfunctionTitle: 'The Grimoire',
-  spyMalfunctionDescription:
+  grimoireTitle: 'The Grimoire',
+  grimoireDescription: 'You may see all players and their roles.',
+  malfunctionTitle: 'The Grimoire',
+  malfunctionDescription:
     'The Spy is poisoned or drunk, so they should not see the true Grimoire! To maintain the illusion, do not hand them the device. Show them a physical Grimoire with false information instead.',
+
+  grimoireSummary: "What's going on",
 
   // First night: evil team
   evilTeamTitle: 'Your Evil Team',

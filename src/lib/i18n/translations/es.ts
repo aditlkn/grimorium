@@ -37,6 +37,24 @@ const es: Translations = {
     language: 'Idioma',
   },
 
+  guide: {
+    title: 'Cómo se juega',
+    help: 'Aquí ves el personaje real de cada uno. En una partida no lo verás.',
+    tips: 'Consejos',
+    you: 'Tú',
+    believes: 'Se cree: {role}',
+    becomes: 'Pasa a ser: {role}',
+    seenAs: 'Parece: {role}',
+    marks: {
+      chosen: 'Elección',
+      dead: 'Muerte',
+      executed: 'Ejecución',
+      nominates: 'Nomina',
+      poisoned: 'Veneno',
+      protected: 'Protección',
+    },
+  },
+
   newGame: {
     stepOf: 'Paso {step} de {total}',
     aboutRole: 'Sobre {role}',
@@ -156,6 +174,7 @@ const es: Translations = {
     goesOnBlock: '¡{player} está en la cuerda floja!',
     notEnoughVotes: 'No hay suficientes votos',
     tiedNoExecution: 'Empate \u2014 sin ejecución',
+    tiedBlock: 'Empate a {count} votos: nadie está en el patíbulo',
     currentBlock: '{player} en la cuerda floja ({count} votos)',
     needMoreThan: 'Se necesitan más de {count} para reemplazar',
     noOneOnBlock: 'Nadie en la cuerda floja',
@@ -368,6 +387,15 @@ const es: Translations = {
     actualRole: 'Real: {role}',
     keepDefault: 'Por defecto (sin cambio)',
     keepOriginalTeam: '{team} (por defecto)',
+    pairConfigHelp: 'Alguien aquí puede registrarse como bueno o malvado. Decide para cada pareja por separado.',
+    isEvilPair: 'Pareja malvada',
+    isNotEvilPair: 'No es pareja',
+    virginRegisterQuestion: '¿{player} se registra como Aldeano?',
+    virginRegisterYes: 'Sí: {player} es ejecutado',
+    virginRegisterNo: 'No: pasar a la votación',
+    slayerRegisterQuestion: '¿{player} se registra como el Demonio?',
+    slayerRegisterYes: 'Sí: {player} muere',
+    slayerRegisterNo: 'No: no pasa nada',
 
     // Dawn Screen
     dawnTitle: 'Amanecer',

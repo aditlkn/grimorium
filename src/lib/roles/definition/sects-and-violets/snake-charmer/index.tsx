@@ -11,7 +11,7 @@ import { getRole } from '../../../index'
 import { buildTransformationStateChanges } from '../../../../transformations'
 import { DefaultRoleReveal } from '../../../../../components/items/DefaultRoleReveal'
 import { PlayerPickerList } from '../../../../../components/inputs'
-import { Button, Icon } from '../../../../../components/atoms'
+import { Icon } from '../../../../../components/atoms'
 import { RoleCard } from '../../../../../components/items'
 import { ScreenFooter } from '../../../../../components/layouts/ScreenFooter'
 import {
@@ -169,7 +169,7 @@ const definition: RoleDefinition = {
             />
           </div>
           <ScreenFooter borderColor='border-indigo-500/30'>
-            <Button
+            <HandbackButton
               onClick={handleConfirmChoice}
               disabled={!selectedTargetId}
               fullWidth
@@ -177,7 +177,7 @@ const definition: RoleDefinition = {
               variant='primary'
             >
               {roleT.confirmChoiceLabel}
-            </Button>
+            </HandbackButton>
           </ScreenFooter>
         </div>
       </PlayerFacingScreen>

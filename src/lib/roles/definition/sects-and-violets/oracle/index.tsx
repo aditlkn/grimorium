@@ -11,6 +11,7 @@ import {
   PlayerNumberRevealScreen,
   StorytellerNumberScreen,
 } from '../../../../../components/screens/SectsAndVioletsActionScreens'
+import { useRegistration } from '../../../../../components/night_steps/useRegistration'
 import { countDeadEvilPlayers } from '../helpers'
 import { getFalseInfoMode, shouldForceFalseInfo } from '../../../runtime-helpers'
 
@@ -31,12 +32,20 @@ const definition: RoleDefinition = {
 
   RoleReveal: DefaultRoleReveal,
 
-  NightAction: ({ state, player, onComplete }) => {
+  NightAction: ({ game, state, player, onComplete }) => {
     const { language } = useI18n()
     const roleT = getRoleTranslations('oracle', language)
+    const registration = useRegistration({
+      game,
+      state,
+      player,
+      icon: 'bookMarked',
+      targets: state.players.filter((candidate) => !isAlive(candidate)),
+      context: 'alignment',
+    })
     const actualCount = useMemo(
-      () => countDeadEvilPlayers(state, player),
-      [player, state],
+      () => countDeadEvilPlayers(registration.state, player),
+      [player, registration.state],
     )
     const falseInfoMode = getFalseInfoMode(state, player)
     const malfunctioning = shouldForceFalseInfo(state, player)
@@ -69,6 +78,8 @@ const definition: RoleDefinition = {
         ],
       })
     }
+
+    if (registration.step) return registration.step
 
     if (phase === 'configure') {
       return (

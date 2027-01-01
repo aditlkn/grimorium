@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { GameState, PlayerState, hasEffect } from '../../lib/types'
 import {
   getCurrentAlignment,
@@ -7,10 +8,8 @@ import {
 } from '../../lib/identity'
 import { getRoleName, interpolate, useI18n } from '../../lib/i18n'
 import { Button, Icon } from '../atoms'
-import type { IconName } from '../atoms/icon'
 import { cn } from '../../lib/utils'
-import { getEffect } from '../../lib/effects'
-import { filterVisibleEffects } from './PlayerRoleIcon'
+import { getReminderTokens } from '../../lib/reminderTokens'
 import { SeatingTable, SeatToken } from './SeatingTable'
 
 type Props = {
@@ -25,37 +24,6 @@ type Props = {
   className?: string
 }
 
-function getTokenEffectIcons(
-  player: PlayerState,
-): Array<{ id: string; icon: IconName; className: string }> {
-  const result: Array<{ id: string; icon: IconName; className: string }> = []
-
-  if (hasEffect(player, 'drunk')) {
-    result.push({
-      id: `${player.id}-drunk`,
-      icon: 'beer',
-      className: 'bg-amber-900/30 border-amber-500/40 text-amber-300',
-    })
-  }
-
-  const seenTypes = new Set<string>()
-  for (const effectInstance of filterVisibleEffects(player.effects)) {
-    if (seenTypes.has(effectInstance.type)) continue
-    seenTypes.add(effectInstance.type)
-
-    const effect = getEffect(effectInstance.type)
-    if (!effect) continue
-
-    result.push({
-      id: effectInstance.id,
-      icon: effect.icon,
-      className: 'bg-cyan-900/25 border-cyan-500/35 text-cyan-300',
-    })
-  }
-
-  return result
-}
-
 export function StorytellerGrimoireBoard({
   state,
   title,
@@ -68,6 +36,10 @@ export function StorytellerGrimoireBoard({
   className,
 }: Props) {
   const { t, language } = useI18n()
+  const tokens = useMemo(
+    () => getReminderTokens(state, language),
+    [state, language],
+  )
 
   return (
     <section
@@ -122,7 +94,7 @@ export function StorytellerGrimoireBoard({
             roleName={getRoleName(getCurrentRoleId(player), language)}
             icon={getCurrentRole(player)?.icon ?? 'user'}
             teamId={getCurrentRoleTeam(player) ?? 'townsfolk'}
-            badges={getTokenEffectIcons(player)}
+            tokens={tokens.filter((token) => token.playerId === player.id)}
             isEvil={getCurrentAlignment(player) === 'evil'}
             isDead={hasEffect(player, 'dead')}
             isSelected={

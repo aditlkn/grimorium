@@ -1,5 +1,12 @@
 import { EffectDefinition } from '../../types'
 import { WinConditionCheck } from '../../../pipeline/types'
+import { registerEffectTranslations } from '../../../i18n'
+
+import en from './i18n/en'
+import es from './i18n/es'
+
+registerEffectTranslations('evil_twin_link', 'en', en)
+registerEffectTranslations('evil_twin_link', 'es', es)
 
 const evilTwinWinCondition: WinConditionCheck = {
   trigger: 'after_execution',
@@ -23,6 +30,15 @@ const definition: EffectDefinition = {
   id: 'evil_twin_link',
   icon: 'users',
   defaultType: 'passive',
+  reminder: {
+    describe: (instance) =>
+      typeof instance.data?.counterpartId === 'string'
+        ? {
+            otherId: instance.data.counterpartId,
+            line: instance.data.isEvilTwin ? 'tokenLineEvil' : 'tokenLine',
+          }
+        : null,
+  },
   winConditions: [evilTwinWinCondition],
 }
 

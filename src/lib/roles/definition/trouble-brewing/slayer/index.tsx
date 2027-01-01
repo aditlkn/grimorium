@@ -4,12 +4,14 @@ import { registerRoleTranslations } from '../../../../i18n'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('slayer', 'en', en)
 registerRoleTranslations('slayer', 'es', es)
 
 const definition: RoleDefinition = {
   id: 'slayer',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'crosshair',
   nightOrder: null, // Doesn't wake at night - day ability
