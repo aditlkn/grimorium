@@ -216,7 +216,7 @@ const definition: RoleDefinition = {
 
   RoleReveal: DefaultRoleReveal,
 
-  NightAction: ({ state, player, onComplete }) => {
+  NightAction: ({ game, state, player, onComplete }) => {
     const { t, language } = useI18n()
 
     const roleT = getRoleTranslations('fortune_teller', language)
@@ -248,7 +248,7 @@ const definition: RoleDefinition = {
     const ambiguousPlayers = useMemo(
       () =>
         !falseInfo && selectPlayersDone
-          ? getAmbiguousPlayers(selectedPlayerObjects, 'roleTeam')
+          ? getAmbiguousPlayers(selectedPlayerObjects, 'roleTeam', 'demon')
           : [],
       [selectedPlayerObjects, falseInfo, selectPlayersDone],
     )
@@ -452,7 +452,8 @@ const definition: RoleDefinition = {
         <PerceptionConfigStep
           ambiguousPlayers={ambiguousPlayers}
           context='roleTeam'
-          state={state}
+          team='demon'
+          game={game}          state={state}
           roleIcon='eye'
           roleName={getRoleName('fortune_teller', language)}
           playerName={player.name}

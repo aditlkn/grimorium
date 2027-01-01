@@ -4,6 +4,7 @@ import {
   NightFollowUpDefinition,
   NightFollowUpProps,
 } from '../../../pipeline/types'
+import { getRegistrations } from '../..'
 import { hasEffect } from '../../../types'
 import {
   SageRevealScreen,
@@ -15,13 +16,42 @@ function SageFollowUp({ state, playerId, onComplete }: NightFollowUpProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const sage = state.players.find((player) => player.id === playerId)
   const pending = sage?.effects.find((effect) => effect.type === 'sage_pending')
+  const [registeredId, setRegisteredId] = useState<string | null>(null)
   const demonId = pending?.data?.demonId as string | undefined
   const falseInfo = sage ? shouldForceFalseInfo(state, sage) : false
 
   if (!sage || (!demonId && !falseInfo)) return null
 
-  if ((falseInfo && selectedIds.length === 2) || (!falseInfo && selectedIds.length === 1)) {
-    const shownDemonId = falseInfo ? selectedIds[0] : demonId!
+  // A Recluse can register as the Demon to the Sage, in the Demon's place.
+  const demonOptions = state.players.filter(
+    (player) =>
+      player.id !== playerId &&
+      (player.id === demonId ||
+        getRegistrations(player).some((r) => r.teams?.includes('demon'))),
+  )
+  const shownAsDemonId =
+    registeredId ?? (demonOptions.length > 1 ? null : demonId)
+
+  if (!falseInfo && !shownAsDemonId) {
+    return (
+      <StorytellerChoiceScreen
+        key='demon'
+        state={state}
+        icon='bookUser'
+        title='Sage'
+        description='Choose who to show as the Demon. The others here can register as the Demon.'
+        confirmLabel='Next: choose the decoy'
+        players={demonOptions}
+        onConfirm={([id]) => setRegisteredId(id)}
+      />
+    )
+  }
+
+  if (
+    (falseInfo && selectedIds.length === 2) ||
+    (!falseInfo && selectedIds.length === 1)
+  ) {
+    const shownDemonId = falseInfo ? selectedIds[0] : shownAsDemonId!
     const shownDecoyId = falseInfo ? selectedIds[1] : selectedIds[0]
 
     return (
@@ -62,6 +92,7 @@ function SageFollowUp({ state, playerId, onComplete }: NightFollowUpProps) {
 
   return (
     <StorytellerChoiceScreen
+      key='decoy'
       state={state}
       icon='bookUser'
       title='Sage'
@@ -74,7 +105,7 @@ function SageFollowUp({ state, playerId, onComplete }: NightFollowUpProps) {
       selectionCount={falseInfo ? 2 : 1}
       players={state.players.filter(
         (player) =>
-          player.id !== playerId && (falseInfo || player.id !== demonId),
+          player.id !== playerId && (falseInfo || player.id !== shownAsDemonId),
       )}
       onConfirm={(ids) => setSelectedIds(ids)}
     />

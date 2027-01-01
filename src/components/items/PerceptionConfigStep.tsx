@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { GameState, PlayerState } from '../../lib/types'
-import { getRole, getAllRoles } from '../../lib/roles'
-import { getRoleTeamId } from '../../lib/identity'
+import { Game, GameState, PlayerState } from '../../lib/types'
+import { getRole, getRolesForGame } from '../../lib/roles'
+import { getAlignmentForRoleTeam, getRoleTeamId } from '../../lib/identity'
 import { getEffect, resolveCanRegisterAs } from '../../lib/effects'
 import {
   useI18n,
@@ -20,6 +20,10 @@ type Props = {
   ambiguousPlayers: PlayerState[]
   /** What aspect of perception is being configured. */
   context: PerceptionContext
+  /** The one team the ability looks for, if it does. */
+  team?: TeamId
+  /** The game, whose script limits the characters on offer. */
+  game: Pick<Game, 'scriptId' | 'scriptSnapshot'>
   /** Current game state (for display purposes). */
   state: GameState
   /** Role icon for the layout header. */
@@ -45,6 +49,8 @@ type Props = {
 export function PerceptionConfigStep({
   ambiguousPlayers,
   context,
+  team,
+  game,
   state,
   roleIcon,
   roleName,
@@ -64,11 +70,11 @@ export function PerceptionConfigStep({
     return initial
   })
 
-  const handleToggleAlignment = (playerId: string, evil: boolean) => {
-    setOverrides((prev) => ({
-      ...prev,
-      [playerId]: evil ? { alignment: 'evil' } : null,
-    }))
+  const handleAlignment = (
+    playerId: string,
+    alignment: Perception['alignment'],
+  ) => {
+    setOverrides((prev) => ({ ...prev, [playerId]: { alignment } }))
   }
 
   const handleToggleRoleTeam = (playerId: string, roleTeam: TeamId | null) => {
@@ -121,7 +127,6 @@ export function PerceptionConfigStep({
       <div className='space-y-3'>
         {ambiguousPlayers.map((player) => {
           const role = getRole(player.roleId)
-          const isOverriddenEvil = overrides[player.id]?.alignment === 'evil'
           const overriddenTeam = overrides[player.id]?.roleTeam as
             | TeamId
             | undefined
@@ -150,9 +155,15 @@ export function PerceptionConfigStep({
             : ''
 
           const actualTeam = (getRoleTeamId(role) ?? 'townsfolk') as TeamId
+          // Until the Storyteller chooses, they register as what they are.
+          const alignment =
+            overrides[player.id]?.alignment ??
+            getAlignmentForRoleTeam(actualTeam)
 
           const canRegTeams = misregisterEffect
-            ? (resolveCanRegisterAs(misregisterEffect, effectDef)?.teams ?? [])
+            ? (
+                resolveCanRegisterAs(misregisterEffect, effectDef)?.teams ?? []
+              ).filter((t) => !team || actualTeam === team || t === team)
             : []
 
           // For role context: get all roles filtered by what the effect allows
@@ -163,7 +174,7 @@ export function PerceptionConfigStep({
             ? (resolveCanRegisterAs(misregisterEffect, effectDef)?.alignments ?? [])
             : []
 
-          const validRolesForOverride = getAllRoles().filter((r) => {
+          const validRolesForOverride = getRolesForGame(game).filter((r) => {
             const roleTeam = getRoleTeamId(r)
             if (!roleTeam) return false
             if (allowedTeams.includes(roleTeam)) return true
@@ -212,10 +223,11 @@ export function PerceptionConfigStep({
               {context === 'alignment' && (
                 <div className='flex gap-2'>
                   <button
-                    onClick={() => handleToggleAlignment(player.id, false)}
+                    onClick={() => handleAlignment(player.id, 'good')}
+                    aria-pressed={alignment === 'good'}
                     className={cn(
                       'flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors border',
-                      !isOverriddenEvil
+                      alignment === 'good'
                         ? 'bg-emerald-900/40 border-emerald-500/50 text-emerald-300'
                         : 'bg-white/5 border-white/10 text-parchment-500 hover:bg-white/10',
                     )}
@@ -224,10 +236,11 @@ export function PerceptionConfigStep({
                     {t.game.registerAsGood}
                   </button>
                   <button
-                    onClick={() => handleToggleAlignment(player.id, true)}
+                    onClick={() => handleAlignment(player.id, 'evil')}
+                    aria-pressed={alignment === 'evil'}
                     className={cn(
                       'flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors border',
-                      isOverriddenEvil
+                      alignment === 'evil'
                         ? 'bg-red-900/40 border-red-500/50 text-red-300'
                         : 'bg-white/5 border-white/10 text-parchment-500 hover:bg-white/10',
                     )}

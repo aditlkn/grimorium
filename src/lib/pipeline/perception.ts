@@ -1,5 +1,10 @@
 import { GameState, PlayerState, EffectInstance } from '../types'
-import { getEffect, resolveCanRegisterAs } from '../effects'
+import {
+  getEffect,
+  getRegistrations,
+  isMalfunctioning,
+  resolveCanRegisterAs,
+} from '../effects'
 import { getCurrentRoleId, getCurrentRoleTeam } from '../identity'
 import { isEvilTeam, TeamId } from '../teams'
 import { Perception, PerceptionContext } from './types'
@@ -48,6 +53,13 @@ export function perceive(
     const effectDef = getEffect(effectInstance.type)
     if (!effectDef?.perceptionModifiers) continue
 
+    // Registering falsely is an ability: it fails while drunk or poisoned.
+    if (
+      resolveCanRegisterAs(effectInstance, effectDef) &&
+      isMalfunctioning(targetPlayer)
+    )
+      continue
+
     for (const modifier of effectDef.perceptionModifiers) {
       // Check if this modifier applies to the current context
       const contexts = Array.isArray(modifier.context)
@@ -78,81 +90,50 @@ export function perceive(
 }
 
 /**
- * Check whether a player could potentially register as a given roleTeam.
- *
- * Returns true if the player has any active effect whose `canRegisterAs.teams`
- * includes the target roleTeam. This is used by narrator-setup UIs (e.g., Investigator)
- * to allow players with misregistration effects (e.g., Recluse) as valid picks
- * without requiring the narrator to pre-configure the effect's perceiveAs data.
- *
- * This does NOT check the player's actual roleTeam or current perception — use
- * `perceive()` for that. This only checks static declarations on effects.
+ * Whether a player could register as a team other than through who they are.
+ * This doesn't check their actual team: use `perceive()` for that.
  */
 export function canRegisterAsTeam(player: PlayerState, roleTeam: TeamId): boolean {
-  for (const effectInstance of player.effects) {
-    const effectDef = getEffect(effectInstance.type)
-    const canRegisterAs = resolveCanRegisterAs(effectInstance, effectDef)
-    if (canRegisterAs?.teams?.includes(roleTeam)) return true
-  }
-  return false
+  return getRegistrations(player, getEffect).some((r) => r.teams?.includes(roleTeam))
 }
 
-/**
- * Check whether a player could potentially register as a given alignment.
- *
- * Companion to `canRegisterAsTeam()`. Returns true if the player has any
- * active effect whose `canRegisterAs.alignments` includes the target alignment.
- *
- * Used by auto-calculating roles (Chef, Empath) to detect ambiguous players
- * that need narrator configuration before calculating results.
- */
+/** Whether a player could register as an alignment through an effect. */
 export function canRegisterAsAlignment(
   player: PlayerState,
   alignment: 'good' | 'evil',
 ): boolean {
-  for (const effectInstance of player.effects) {
-    const effectDef = getEffect(effectInstance.type)
-    const canRegisterAs = resolveCanRegisterAs(effectInstance, effectDef)
-    if (canRegisterAs?.alignments?.includes(alignment)) return true
-  }
-  return false
+  return getRegistrations(player, getEffect).some((r) =>
+    r.alignments?.includes(alignment),
+  )
 }
 
 /**
- * Get players whose perception is ambiguous for a given context.
- *
- * Returns players that have effects declaring `canRegisterAs` for the given
- * perception context. This is used by night action components to determine
- * whether a perception configuration step is needed — without referencing
- * any specific role or effect.
+ * Get players whose perception is ambiguous for a given context, without
+ * referring to any specific role or effect: the Storyteller has to decide how
+ * these register.
  *
  * - "alignment" context: checks `canRegisterAs.alignments`
  * - "roleTeam" context: checks `canRegisterAs.teams`
  * - "role" context: checks both (misregistration at any level affects role perception)
+ *
+ * With `team`, only players who could be on that team or not, for abilities
+ * that look for just one.
  */
 export function getAmbiguousPlayers(
   players: PlayerState[],
   context: PerceptionContext,
+  team?: TeamId,
 ): PlayerState[] {
-  return players.filter((player) => {
-    for (const effectInstance of player.effects) {
-      const effectDef = getEffect(effectInstance.type)
-      const canRegisterAs = resolveCanRegisterAs(effectInstance, effectDef)
-      if (!canRegisterAs) continue
-      if (context === 'alignment' && canRegisterAs.alignments?.length)
-        return true
-      if (
-        context === 'roleTeam' && canRegisterAs.teams?.length
-      )
-        return true
-      if (
-        context === 'role' &&
-        (canRegisterAs.teams?.length || canRegisterAs.alignments?.length)
-      )
-        return true
-    }
-    return false
-  })
+  return players.filter((player) =>
+    getRegistrations(player, getEffect).some(({ teams = [], alignments = [] }) => {
+      if (context === 'alignment') return alignments.length > 0
+      if (context === 'role') return teams.length + alignments.length > 0
+      if (!team) return teams.length > 0
+      return getCurrentRoleTeam(player) === team
+        ? teams.some((other) => other !== team)
+        : teams.includes(team)
+    }),
+  )
 }
 
 /**

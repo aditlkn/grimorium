@@ -37,6 +37,7 @@ import { IconName } from '../atoms/icon'
 import {
   perceive,
   canRegisterAsTeam,
+  getAmbiguousPlayers,
 } from '../../lib/pipeline'
 import { getShownMarkers } from '../../lib/effects/definition/shown-player'
 import { getPreparedNightActionData } from '../../lib/game'
@@ -142,8 +143,6 @@ export function InfoRoleNightAction({
 
   const falseInfoMode = getFalseInfoMode(state, player)
   const falseInfo = shouldForceFalseInfo(state, player)
-  // Poison since then makes true info wrong to show, and the other way round.
-  const shouldUsePreparedData = canReusePreparedInfo(preparedData, falseInfoMode)
   const allPlayers = state.players
 
   // Annotation to highlight the current player in the picker
@@ -183,6 +182,22 @@ export function InfoRoleNightAction({
 
   // Is there at least one player who could be perceived as the target team?
   const hasTargetTeam = targetGroupPlayers.length > 0
+
+  // Everyone on the target team could register as something else instead, so
+  // the Storyteller may say that there is nobody.
+  const canShowNoTarget = targetGroupPlayers.every(
+    (p) => getAmbiguousPlayers([p], 'roleTeam', config.targetTeam).length > 0,
+  )
+
+  // Poison since then makes true info wrong to show, and the other way round.
+  // It also stops a Spy or Recluse from registering falsely.
+  const isPreparedStillTrue =
+    falseInfo ||
+    (preparedData?.action === 'no_target'
+      ? canShowNoTarget
+      : targetGroupPlayers.some((p) => p.id === preparedData?.targetId))
+  const shouldUsePreparedData =
+    canReusePreparedInfo(preparedData, falseInfoMode) && isPreparedStillTrue
 
   // ================================================================
   // Disabled logic for smart selection
@@ -693,6 +708,22 @@ export function InfoRoleNightAction({
 
         {selectedPlayers.length === 2 && targetsInSelection.length === 0 && (
           <AlertBox message={labels.mustIncludeTarget} />
+        )}
+
+        {canShowNoTarget && (
+          <div className='mt-4 pt-4 border-t border-parchment-700/30 text-center'>
+            <button
+              type='button'
+              onClick={() =>
+                mode === 'prepare'
+                  ? handleCompleteNoTarget()
+                  : setPhase('no_target_view')
+              }
+              className='min-h-[44px] text-sm text-amber-400 hover:text-amber-300 underline underline-offset-2'
+            >
+              {labels.showNoTargetLink}
+            </button>
+          </div>
         )}
       </NarratorSetupLayout>
     )

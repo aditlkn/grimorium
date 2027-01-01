@@ -15,74 +15,31 @@ import {
 } from '../../../../../components/layouts'
 import type { NightStep } from '../../../../../components/layouts'
 import {
-  PerceptionConfigStep,
+  PairRegistrationStep,
   MalfunctionConfigStep,
   OracleCard,
   NumberReveal,
   TeamBackground,
 } from '../../../../../components/items'
-import { GameState, PlayerState, isAlive } from '../../../../types'
-import {
-  perceive,
-  getAmbiguousPlayers,
-  applyPerceptionOverrides,
-} from '../../../../pipeline'
+import { isAlive } from '../../../../types'
 import { isMalfunctioning } from '../../../../effects'
-import { Perception } from '../../../../pipeline/types'
 import { getPreparedNightActionData } from '../../../../game'
 import { canReusePreparedInfo, getFalseInfoMode, shouldForceFalseInfo } from '../../../runtime-helpers'
 
+import { arePreparedPairsCurrent, getEvilPairs } from './pairs'
 import en from './i18n/en'
 import es from './i18n/es'
 
 registerRoleTranslations('chef', 'en', en)
 registerRoleTranslations('chef', 'es', es)
 
-/**
- * Calculate the number of pairs of evil players sitting next to each other.
- * Dead players are skipped when determining neighbors.
- * Uses the perception system so roles like Recluse/Spy are properly handled.
- */
-export function countEvilPairs(
-  state: GameState,
-  observer: PlayerState,
-): number {
-  const alivePlayers = state.players.filter(isAlive)
-  if (alivePlayers.length < 2) return 0
-
-  // Get indices of alive players in the original order
-  const aliveIndices = state.players
-    .map((p, i) => (isAlive(p) ? i : -1))
-    .filter((i) => i !== -1)
-
-  let evilPairs = 0
-
-  // Check each pair of adjacent alive players (in circular order)
-  for (let i = 0; i < aliveIndices.length; i++) {
-    const currentIdx = aliveIndices[i]
-    const nextIdx = aliveIndices[(i + 1) % aliveIndices.length]
-
-    const currentPlayer = state.players[currentIdx]
-    const nextPlayer = state.players[nextIdx]
-
-    const currentIsEvil =
-      perceive(currentPlayer, observer, 'alignment', state).alignment === 'evil'
-    const nextIsEvil =
-      perceive(nextPlayer, observer, 'alignment', state).alignment === 'evil'
-
-    if (currentIsEvil && nextIsEvil) {
-      evilPairs++
-    }
-  }
-
-  return evilPairs
-}
-
 type Phase =
   | 'step_list'
   | 'configure_perceptions'
   | 'configure_malfunction'
   | 'show_result'
+
+export { countEvilPairs } from './pairs'
 
 const definition: RoleDefinition = {
   id: 'chef',
@@ -107,8 +64,7 @@ const definition: RoleDefinition = {
       getLabel: (t) => t.game.stepConfigurePerceptions,
       condition: (_game, player, state) =>
         !isMalfunctioning(player) &&
-        getAmbiguousPlayers(state.players.filter(isAlive), 'alignment').length >
-          0,
+        getEvilPairs(state, player).some((pair) => pair.isOpen),
       audience: 'narrator',
     },
     {
@@ -136,30 +92,24 @@ const definition: RoleDefinition = {
             malfunctioned?: boolean
             falseInfoMode?: 'malfunction' | 'vortox' | null
             actualEvilPairs?: number
-            perceptionOverrides?: Record<string, Partial<Perception>>
+            pairChoices?: Record<string, boolean>
           }>(game, player.id, 'chef')
         : null
-    const [perceptionOverrides, setPerceptionOverrides] = useState<
-      Record<string, Partial<Perception>>
-    >({})
+    // The Storyteller's decision for each pair that could count or not
+    const [pairChoices, setPairChoices] = useState<Record<string, boolean>>({})
     const [malfunctionValue, setMalfunctionValue] = useState<number | null>(
       null,
     )
 
     const falseInfoMode = getFalseInfoMode(state, player)
     const falseInfo = shouldForceFalseInfo(state, player)
-    const malfunctioning = isMalfunctioning(player)
-    const shouldUsePreparedData = canReusePreparedInfo(preparedData, falseInfoMode)
+    const pairs = useMemo(() => getEvilPairs(state, player), [state, player])
+    const openPairs = falseInfo ? [] : pairs.filter((pair) => pair.isOpen)
+    const shouldUsePreparedData =
+      canReusePreparedInfo(preparedData, falseInfoMode) &&
+      (falseInfo || arePreparedPairsCurrent(pairs, preparedData?.pairChoices))
 
-    // Check if perception config is needed (only when NOT malfunctioning)
-    const ambiguousPlayers = useMemo(
-      () =>
-        malfunctioning
-          ? []
-          : getAmbiguousPlayers(state.players.filter(isAlive), 'alignment'),
-      [state, malfunctioning],
-    )
-    const needsPerceptionConfig = ambiguousPlayers.length > 0
+    const needsPerceptionConfig = openPairs.length > 0
     const [phase, setPhase] = useState<Phase>(() => {
       if (mode === 'prepare') {
         if (falseInfo) return 'configure_malfunction'
@@ -227,10 +177,8 @@ const definition: RoleDefinition = {
       }
     }
 
-    const handlePerceptionComplete = (
-      overrides: Record<string, Partial<Perception>>,
-    ) => {
-      setPerceptionOverrides(overrides)
+    const handlePerceptionComplete = (choices: Record<string, boolean>) => {
+      setPairChoices(choices)
       if (mode === 'prepare') {
         setPhase('show_result')
         return
@@ -250,17 +198,9 @@ const definition: RoleDefinition = {
       setPhase('step_list')
     }
 
-    // Apply perception overrides and calculate evil pairs
-    const effectiveState = useMemo(
-      () => applyPerceptionOverrides(state, perceptionOverrides),
-      [state, perceptionOverrides],
-    )
-
-    const calculatedEvilPairs = useMemo(() => {
-      const effectiveObserver =
-        effectiveState.players.find((p) => p.id === player.id) ?? player
-      return countEvilPairs(effectiveState, effectiveObserver)
-    }, [effectiveState, player])
+    const calculatedEvilPairs = pairs.filter(
+      (pair) => pairChoices[pair.id] ?? pair.isEvil,
+    ).length
 
     // Use malfunction value if set, otherwise use calculated value
     const displayedEvilPairs = malfunctionValue ?? calculatedEvilPairs
@@ -292,9 +232,14 @@ const definition: RoleDefinition = {
                   }
                 : {}),
               falseInfoMode,
-              perceptionOverrides:
-                Object.keys(perceptionOverrides).length > 0
-                  ? perceptionOverrides
+              pairChoices:
+                openPairs.length > 0
+                  ? Object.fromEntries(
+                      openPairs.map((pair) => [
+                        pair.id,
+                        pairChoices[pair.id] ?? pair.isEvil,
+                      ]),
+                    )
                   : undefined,
             },
           },
@@ -347,7 +292,7 @@ const definition: RoleDefinition = {
                               actualEvilPairs: preparedData.actualEvilPairs,
                             }
                           : {}),
-                        perceptionOverrides: preparedData.perceptionOverrides,
+                        pairChoices: preparedData.pairChoices,
                       },
                     },
                   ],
@@ -396,10 +341,8 @@ const definition: RoleDefinition = {
     // Phase: Configure Perceptions
     if (phase === 'configure_perceptions') {
       return (
-        <PerceptionConfigStep
-          ambiguousPlayers={ambiguousPlayers}
-          context='alignment'
-          state={state}
+        <PairRegistrationStep
+          pairs={openPairs}
           roleIcon='chefHat'
           roleName={getRoleName('chef', language)}
           playerName={player.name}

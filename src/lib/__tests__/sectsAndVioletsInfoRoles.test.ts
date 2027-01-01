@@ -98,7 +98,7 @@ describe('Sects & Violets info roles', () => {
       state,
     )
 
-    expect(didDemonVoteToday(game)).toBe(true)
+    expect(didDemonVoteToday(game, players[0], state)).toBe(true)
   })
 
   it('Town Crier detects when a minion nominated during the previous day', () => {
@@ -124,7 +124,7 @@ describe('Sects & Violets info roles', () => {
       state,
     )
 
-    expect(didMinionNominateToday(game)).toBe(true)
+    expect(didMinionNominateToday(game, players[0], state)).toBe(true)
   })
 
   it('Dreamer cannot target self', () => {

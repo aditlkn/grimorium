@@ -322,7 +322,7 @@ const definition: RoleDefinition = {
         <PerceptionConfigStep
           ambiguousPlayers={ambiguousPlayers}
           context='role'
-          state={state}
+          game={game}          state={state}
           roleIcon='shovel'
           roleName={getRoleName('undertaker', language)}
           playerName={player.name}

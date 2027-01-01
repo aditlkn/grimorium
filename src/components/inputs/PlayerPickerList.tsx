@@ -1,3 +1,4 @@
+import { useContext } from 'react'
 import { PlayerState, hasEffect } from '../../lib/types'
 import {
   getCurrentAlignment,
@@ -7,7 +8,9 @@ import {
 import { getTeam } from '../../lib/teams'
 import { getEffect } from '../../lib/effects'
 import { useI18n, getRoleName as getRegistryRoleName } from '../../lib/i18n'
+import { Icon } from '../atoms'
 import { IconName } from '../atoms/icon'
+import { PlayerFacingContext, useHandback } from '../context/PlayerFacingContext'
 import { PlayerRoleIcon, filterVisibleEffects } from '../items/PlayerRoleIcon'
 import {
   PlayerCard,
@@ -65,6 +68,11 @@ type PlayerPickerListProps = {
   groups?: PlayerGroup[]
 }
 
+/**
+ * Players to pick from, with their characters and effects. Inside a
+ * `PlayerFacingScreen` it shows only names and who was dead before
+ * tonight.
+ */
 export function PlayerPickerList({
   players,
   selected,
@@ -76,6 +84,8 @@ export function PlayerPickerList({
   groups,
 }: PlayerPickerListProps) {
   const { t, language } = useI18n()
+  const { isPlayerFacing } = useHandback()
+  const { publiclyDead } = useContext(PlayerFacingContext)
 
   const isAtMax =
     selectionCount !== null &&
@@ -88,12 +98,28 @@ export function PlayerPickerList({
     const isDisabled =
       (!isSelected && isAtMax && selectionCount !== 1) ||
       (disabledSet?.has(player.id) ?? false)
+    const isDead = hasEffect(player, 'dead')
+
+    if (isPlayerFacing) {
+      return (
+        <PlayerCard
+          key={player.id}
+          name={player.name}
+          icon={<Icon name='user' size='xl' className='text-parchment-400' />}
+          isSelected={isSelected}
+          isDisabled={isDisabled}
+          isDead={publiclyDead?.has(player.id) ?? isDead}
+          variant={variant}
+          onClick={() => onSelect(player.id)}
+        />
+      )
+    }
+
     const role = getCurrentRole(player)
     const roleTeamId = getRoleTeamId(role)
     const team = roleTeamId ? getTeam(roleTeamId) : null
     const alignment = getCurrentAlignment(player)
     const isEvilAlignment = alignment === 'evil'
-    const isDead = hasEffect(player, 'dead')
 
     return (
       <PlayerCard

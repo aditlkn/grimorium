@@ -159,3 +159,21 @@ export const EFFECT_TYPE_BADGE_VARIANT: Record<
 }
 
 export * from './types'
+
+/**
+ * What a player's effects let them register as. Nothing while they are drunk
+ * or poisoned: registering falsely is an ability, and theirs doesn't work.
+ *
+ * Abilities normally ask through `pipeline/perception`. Effects ask here, as
+ * that module depends on this one.
+ */
+export function getRegistrations(
+  player: { effects: EffectInstance[] },
+  findEffect: typeof getEffect = getEffect,
+) {
+  if (isMalfunctioning(player)) return []
+  return player.effects.flatMap(
+    (instance) =>
+      resolveCanRegisterAs(instance, findEffect(instance.type)) ?? [],
+  )
+}

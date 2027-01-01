@@ -141,24 +141,28 @@ export function playersShareAlignment(
   )
 }
 
-export function didDemonVoteToday(game: Game): boolean {
+export function didDemonVoteToday(
+  game: Game,
+  observer: PlayerState,
+  state: GameState,
+): boolean {
   const voters = getVotersToday(game)
-  const state = game.history.at(-1)?.stateAfter
-  if (!state) return false
-
   return state.players.some(
     (player) =>
-      voters.has(player.id) && DEMON_ROLE_IDS.has(getCurrentRoleId(player)),
+      voters.has(player.id) &&
+      perceive(player, observer, 'roleTeam', state).roleTeam === 'demon',
   )
 }
 
-export function didMinionNominateToday(game: Game): boolean {
+export function didMinionNominateToday(
+  game: Game,
+  observer: PlayerState,
+  state: GameState,
+): boolean {
   const nominators = getNominatorsToday(game)
-  const state = game.history.at(-1)?.stateAfter
-  if (!state) return false
-
   return state.players.some(
     (player) =>
-      nominators.has(player.id) && MINION_ROLE_IDS.has(getCurrentRoleId(player)),
+      nominators.has(player.id) &&
+      perceive(player, observer, 'roleTeam', state).roleTeam === 'minion',
   )
 }

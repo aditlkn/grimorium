@@ -10,7 +10,8 @@ import {
   startDay,
   applyNightAction,
   skipNightAction,
-  nominate,
+  resolveNomination,
+  getPubliclyDead,
   cancelNomination,
   resolveVote,
   executeAtEndOfDay,
@@ -37,7 +38,6 @@ import {
   resolveIntent,
   applyPipelineChanges,
   getAvailableDayActions,
-  getAmbiguousPlayers,
 } from '../../lib/pipeline'
 import {
   PipelineResult,
@@ -48,6 +48,7 @@ import {
   DayActionResult,
   Intent,
 } from '../../lib/pipeline/types'
+import { getEvilPairs } from '../../lib/roles/definition/trouble-brewing/chef/pairs'
 import { saveGame } from '../../lib/storage'
 import { getRoleName, interpolate, useI18n } from '../../lib/i18n'
 import { RoleRevelationScreen } from './RoleRevelationScreen'
@@ -170,8 +171,11 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
   // Player-facing state — set by PlayerFacingScreen wrapper inside NightAction components
   const [isPlayerFacing, setIsPlayerFacing] = useState(false)
   const playerFacingCtx = useMemo(
-    () => ({ setPlayerFacing: setIsPlayerFacing }),
-    [],
+    () => ({
+      setPlayerFacing: setIsPlayerFacing,
+      publiclyDead: getPubliclyDead(game),
+    }),
+    [game],
   )
 
   const state = getCurrentState(game)
@@ -574,9 +578,18 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
   }
 
   const handleNominate = (nominatorId: string, nomineeId: string) => {
-    const newGame = nominate(game, nominatorId, nomineeId)
-    updateGame(newGame)
+    const result = resolveNomination(game, nominatorId, nomineeId)
+    if (!result) return
+    processPipelineResult(result, game, (newGame) =>
+      showNominationResult(newGame, nominatorId, nomineeId),
+    )
+  }
 
+  const showNominationResult = (
+    newGame: Game,
+    nominatorId: string,
+    nomineeId: string,
+  ) => {
     const newState = getCurrentState(newGame)
     // Check if an effect intercepted (e.g., Virgin killing the nominator)
     const winner = checkWinCondition(newState, newGame)
@@ -1522,10 +1535,10 @@ function shouldUsePreparedNightActionPrep(
 
   if (roleId === 'chef') {
     const state = getCurrentState(game)
-    const hasAmbiguousAlignment =
-      getAmbiguousPlayers(state.players.filter(isAlive), 'alignment').length > 0
-
-    return isMalfunctioning(player) || hasAmbiguousAlignment
+    return (
+      isMalfunctioning(player) ||
+      getEvilPairs(state, player).some((pair) => pair.isOpen)
+    )
   }
 
   return true
