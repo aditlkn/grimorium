@@ -55,6 +55,10 @@ const definition: EffectDefinition = {
   id: 'safe',
   icon: 'shield',
   defaultType: 'buff',
+  reminder: {
+    // The Soldier's own protection comes with the character.
+    describe: (instance) => (instance.data?.source === 'soldier' ? null : {}),
+  },
   persistence: (instance) => ({
     targetRoleChange:
       instance.data?.source === 'soldier' ? 'remove' : 'keep',

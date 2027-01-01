@@ -4,6 +4,13 @@ import { hasEffect, isAlive } from '../../../types'
 import { getRoleName } from '../../../i18n'
 import type { Language } from '../../../i18n'
 import { MadnessDayActionAdapter } from '../../../../components/screens/MadnessDayActionAdapter'
+import { registerEffectTranslations } from '../../../i18n'
+
+import en from './i18n/en'
+import es from './i18n/es'
+
+registerEffectTranslations('cerenovus_madness', 'en', en)
+registerEffectTranslations('cerenovus_madness', 'es', es)
 
 const CerenovusMadnessAction = (props: any) => (
   <MadnessDayActionAdapter {...props} effectType='cerenovus_madness' />
@@ -22,6 +29,12 @@ const definition: EffectDefinition = {
   id: 'cerenovus_madness',
   icon: 'drama',
   defaultType: 'pending',
+  reminder: {
+    describe: (instance) =>
+      typeof instance.data?.madAsRoleId === 'string'
+        ? { roleId: instance.data.madAsRoleId }
+        : { line: 'tokenLineNoRole' },
+  },
   madnessResolution: {
     buildActiveEntry: (player, instance, language) => {
       const madAsRoleId =

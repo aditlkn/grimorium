@@ -4,7 +4,7 @@ import { getRoleTeamId } from '../../lib/identity'
 import type { RoleId } from '../../lib/roles/types'
 import { canBeDrunk, getDealtRoleIds, hasDrunk } from '../../lib/scripts/drunk'
 import { getTeam } from '../../lib/teams'
-import { useI18n, getRoleName, interpolate } from '../../lib/i18n'
+import { useI18n, getEffectName, getRoleName, interpolate } from '../../lib/i18n'
 import {
   Badge,
   Button,
@@ -216,13 +216,13 @@ export function ManualGrimoireAssignment({
                     }
                     icon={role?.icon ?? 'user'}
                     teamId={role && getRoleTeamId(role)}
-                    badges={
+                    tokens={
                       seat.slotId === drunkSeatId
                         ? [
                             {
                               id: 'drunk',
-                              icon: 'beer',
-                              className: 'border-mystic-gold/60 text-mystic-gold',
+                              label: getEffectName('drunk', language),
+                              type: 'nerf',
                             },
                           ]
                         : []

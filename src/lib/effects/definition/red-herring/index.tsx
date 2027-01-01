@@ -69,6 +69,7 @@ const definition: EffectDefinition = {
   id: 'red_herring',
   icon: 'fish',
   defaultType: 'marker',
+  reminder: {},
   perceptionModifiers: [
     {
       context: 'roleTeam',

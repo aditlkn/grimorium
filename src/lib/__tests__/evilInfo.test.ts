@@ -145,7 +145,10 @@ describe('evil info role integration', () => {
       [{ type: 'night_started', data: { round: 1 }, stateOverrides: baronState }],
       baronState,
     )
-    expect(Baron.shouldWake!(baronGame, baron)).toBe(false)
+    expect(Baron.NightAction).toBeNull()
+    expect(
+      getNightRolesStatus(baronGame).filter(({ roleId }) => roleId === 'baron'),
+    ).toMatchObject([{ systemStepId: 'minion_info' }])
 
     const spyState = makeState({ round: 1, players: [spy, ...basePlayers] })
     const spyGame = makeGameWithHistory(
@@ -154,6 +157,34 @@ describe('evil info role integration', () => {
     )
     expect(Spy.nightSteps!.find((step) => step.id === 'show_evil_team')).toBeUndefined()
     expect(Spy.shouldWake!(spyGame, spy)).toBe(true)
+  })
+
+  it('lists Minion info once when the Minions learn their team', () => {
+    const state = makeState({
+      round: 1,
+      players: [
+        makePlayer({ id: 'baron', roleId: 'baron' }),
+        makePlayer({ id: 'scarlet', roleId: 'scarlet_woman' }),
+        makePlayer({ id: 'spy', roleId: 'spy' }),
+        makePlayer({ id: 'demon', roleId: 'imp' }),
+        ...['washerwoman', 'chef', 'empath', 'butler', 'saint', 'mayor'].map(
+          (roleId) => makePlayer({ roleId }),
+        ),
+      ],
+    })
+    const game = makeGameWithHistory(
+      [{ type: 'night_started', data: { round: 1 }, stateOverrides: state }],
+      state,
+    )
+    const stepsFor = (playerId: string) =>
+      getNightRolesStatus(game)
+        .filter((status) => status.playerId === playerId)
+        .map((status) => status.systemStepId ?? status.roleId)
+
+    // Each Minion has the shared step; only the Spy also acts for itself.
+    expect(stepsFor('baron')).toEqual(['minion_info'])
+    expect(stepsFor('scarlet')).toEqual(['minion_info'])
+    expect(stepsFor('spy')).toEqual(['minion_info', 'spy'])
   })
 
   it('keeps active minion abilities available while their evil info moves to system steps', () => {

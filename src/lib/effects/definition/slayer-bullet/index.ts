@@ -23,6 +23,7 @@ const definition: EffectDefinition = {
   id: 'slayer_bullet',
   icon: 'crosshair',
   defaultType: 'buff',
+  reminder: { when: 'spent', type: 'marker' },
   persistence: {
     targetRoleChange: 'remove',
   },

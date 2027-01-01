@@ -7,15 +7,12 @@ import {
 } from '../../lib/identity'
 import { getTeam } from '../../lib/teams'
 import { useI18n, getRoleName } from '../../lib/i18n'
-import { Icon, Badge, IconName } from '../atoms'
+import { Icon, Badge } from '../atoms'
 import { PlayerDetailModal } from './PlayerDetailModal'
-import { PlayerRoleIcon, filterVisibleEffects } from './PlayerRoleIcon'
+import { PlayerRoleIcon } from './PlayerRoleIcon'
 import { cn } from '../../lib/utils'
-import {
-  getEffect,
-  getEffectType,
-  EFFECT_TYPE_BADGE_VARIANT,
-} from '../../lib/effects'
+import { EFFECT_TYPE_BADGE_VARIANT } from '../../lib/effects'
+import { getReminderTokens, type ReminderToken } from '../../lib/reminderTokens'
 
 type Props = {
   state: GameState
@@ -28,9 +25,11 @@ type Props = {
 
 function PlayerRow({
   player,
+  tokens,
   onClick,
 }: {
   player: PlayerState
+  tokens: ReminderToken[]
   onClick: () => void
 }) {
   const role = getCurrentRole(player)
@@ -43,16 +42,6 @@ function PlayerRow({
   const roleName = useMemo(() => {
     return getRoleName(getCurrentRoleId(player), language)
   }, [player, language])
-
-  const effectBadges = useMemo(() => {
-    return filterVisibleEffects(player.effects).map((e) => {
-      const effect = getEffect(e.type)
-      const icon = effect ? effect.icon : 'x'
-      const effectType = getEffectType(e, effect)
-      const variant = EFFECT_TYPE_BADGE_VARIANT[effectType]
-      return { id: e.id, icon: icon as IconName, variant }
-    })
-  }, [player.effects])
 
   return (
     <button
@@ -68,7 +57,7 @@ function PlayerRow({
 
       {/* Player Info */}
       <div className='flex-1 min-w-0'>
-        <div className='flex items-center gap-2'>
+        <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
           <div
             className={cn(
               'font-medium text-sm',
@@ -77,9 +66,13 @@ function PlayerRow({
           >
             {player.name}
           </div>
-          {effectBadges.map(({ id, icon, variant }) => (
-            <Badge key={id} variant={variant} className='px-1.5 py-0.5'>
-              <Icon name={icon} size='sm' />
+          {tokens.map(({ id, label, type }) => (
+            <Badge
+              key={id}
+              variant={EFFECT_TYPE_BADGE_VARIANT[type]}
+              className='rounded-md px-1.5 py-0.5 text-[11px]'
+            >
+              {label}
             </Badge>
           ))}
         </div>
@@ -101,6 +94,11 @@ export function Grimoire({
   onShowRoleCard,
   onEditEffects,
 }: Props) {
+  const { language } = useI18n()
+  const tokens = useMemo(
+    () => getReminderTokens(state, language),
+    [state, language],
+  )
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerState | null>(null)
 
   const handlePlayerClick = (player: PlayerState) => {
@@ -118,6 +116,7 @@ export function Grimoire({
           <PlayerRow
             key={player.id}
             player={player}
+            tokens={tokens.filter((token) => token.playerId === player.id)}
             onClick={() => handlePlayerClick(player)}
           />
         ))}
