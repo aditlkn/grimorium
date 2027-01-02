@@ -5,7 +5,7 @@ import {
   NightFollowUpProps,
 } from '../../../pipeline/types'
 import { hasEffect } from '../../../types'
-import { getCurrentRoleTeam } from '../../../identity'
+import { getCurrentAlignment, getCurrentRoleTeam } from '../../../identity'
 import { buildTransformationStateChanges } from '../../../transformations'
 import { StorytellerChoiceScreen } from '../../../../components/screens/SectsAndVioletsActionScreens'
 
@@ -15,7 +15,11 @@ function buildSwapResult(
   [firstId, secondId]: string[],
 ): Pick<
   NightFollowUpResult,
-  'entries' | 'changeRoles' | 'addEffects' | 'removeEffects'
+  | 'entries'
+  | 'changeAlignments'
+  | 'changeRoles'
+  | 'addEffects'
+  | 'removeEffects'
 > | null {
   const first = state.players.find((player) => player.id === firstId)
   const second = state.players.find((player) => player.id === secondId)
@@ -31,11 +35,14 @@ function buildSwapResult(
     targets: [
       {
         playerId: firstId,
+        // Characters are swapped, not sides.
+        newAlignment: getCurrentAlignment(first),
         newRoleId: second.roleId,
         reveal: 'pending',
       },
       {
         playerId: secondId,
+        newAlignment: getCurrentAlignment(second),
         newRoleId: first.roleId,
         reveal: 'pending',
       },
@@ -44,6 +51,7 @@ function buildSwapResult(
 
   return {
     entries: transformation.entries,
+    changeAlignments: transformation.changeAlignments,
     changeRoles: transformation.changeRoles,
     addEffects: transformation.addEffects,
     removeEffects: transformation.removeEffects,
