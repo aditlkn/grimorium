@@ -22,6 +22,6 @@ npx wrangler login
 npm run deploy
 ```
 
-Then build the app with `VITE_ROOMS_URL` set to the address this prints. On
-GitHub, add it as a repository variable with that name. Without it, the app
+Then put the address this prints in `VITE_ROOMS_URL` in `.env.production`, which
+production builds read, including Vercel's. With that setting empty, the app
 hides everything about rooms.

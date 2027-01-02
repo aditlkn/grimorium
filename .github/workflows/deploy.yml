@@ -38,9 +38,6 @@ jobs:
 
       - name: Build
         run: npm run build
-        env:
-          # Rooms stay hidden until this repository variable is set.
-          VITE_ROOMS_URL: ${{ vars.VITE_ROOMS_URL }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
