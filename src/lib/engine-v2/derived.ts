@@ -1,9 +1,10 @@
 import type { EngineState } from './state'
 import type { AbilityOverride, TimedStatusEffect } from './types'
+import { getActingPlayers } from './roles/gained'
 import { getEngineRoleDefinition } from './roles/registry'
 
 export function getDynamicAbilityOverrides(state: EngineState): AbilityOverride[] {
-  return state.players.flatMap((player) => {
+  return state.players.flatMap(getActingPlayers).flatMap((player) => {
     const definition = getEngineRoleDefinition(player.roleId)
     if (!definition?.getDynamicAbilityOverrides) return []
     return definition.getDynamicAbilityOverrides({ state, player })
@@ -15,7 +16,7 @@ export function getEffectiveAbilityOverrides(state: EngineState): AbilityOverrid
 }
 
 export function getDynamicStatusEffects(state: EngineState): TimedStatusEffect[] {
-  return state.players.flatMap((player) => {
+  return state.players.flatMap(getActingPlayers).flatMap((player) => {
     const definition = getEngineRoleDefinition(player.roleId)
     if (!definition?.getDynamicStatusEffects) return []
     return definition.getDynamicStatusEffects({ state, player })

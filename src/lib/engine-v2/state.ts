@@ -27,10 +27,13 @@ import {
 import { refreshNightInformation } from './roleTriggers'
 import { findRoleHolder } from './roleHelpers'
 import { resolveSpecialExecution } from './day'
+import { applyRoleAbility } from './roles/runtime'
 
 export type EngineState = {
   phase: EnginePhase
   nightSequence: number
+  /** The characters on the script. Null means any character. */
+  scriptRoleIds: string[] | null
   day: DayState
   gameOutcome: GameOutcomeState
   players: EnginePlayer[]
@@ -141,10 +144,12 @@ export function createActiveGameOutcomeState(): GameOutcomeState {
 export function createEngineState(
   players: EnginePlayer[],
   phase: EnginePhase = 'other_night',
+  scriptRoleIds: string[] | null = null,
 ): EngineState {
   return {
     phase,
     nightSequence: 0,
+    scriptRoleIds,
     day: createEmptyDayState(),
     gameOutcome: createActiveGameOutcomeState(),
     players,
@@ -722,6 +727,17 @@ export function resolveStorytellerChoice(
           notes: Object.keys(nextNotes).length > 0 ? nextNotes : undefined,
         }
       })
+      continue
+    }
+
+    if (action.kind === 'use_ability') {
+      nextState = {
+        ...nextState,
+        ...applyRoleAbility(nextState, action.playerId, {
+          kind: action.actionKind,
+          targetPlayerId: selectedValueId,
+        }),
+      }
       continue
     }
 

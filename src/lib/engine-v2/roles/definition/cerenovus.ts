@@ -1,14 +1,11 @@
-import { getAllRoles } from '../../../roles'
 import { createInformationIntent } from '../../intents'
 import { applyMadness, createMadness } from '../../madness'
-import { isGoodRoleId } from '../../roleHelpers'
-import { getPlayer, isPlayerTrulyAlive } from '../../state'
+import { getScriptRoleIds, isGoodRoleId } from '../../roleHelpers'
+import { getPlayer, isPlayerTrulyAlive, type EngineState } from '../../state'
 import type { EngineRoleCompositeResult, EngineRoleDefinition } from '../types'
 
-function getAvailableClaimRoleIds(): string[] {
-  return getAllRoles()
-    .map((role) => role.id)
-    .filter((roleId) => isGoodRoleId(roleId))
+function getAvailableClaimRoleIds(state: EngineState): string[] {
+  return getScriptRoleIds(state).filter((roleId) => isGoodRoleId(roleId))
 }
 
 export const cerenovusRole: EngineRoleDefinition = {
@@ -34,7 +31,7 @@ export const cerenovusRole: EngineRoleDefinition = {
 
     if (
       action.targetPlayerId === player.id ||
-      !getAvailableClaimRoleIds().includes(action.claimRoleId)
+      !getAvailableClaimRoleIds(state).includes(action.claimRoleId)
     ) {
       return state
     }
