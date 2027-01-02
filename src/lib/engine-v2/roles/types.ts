@@ -2,6 +2,7 @@ import type { EngineState } from '../state'
 import type {
   AbilityUsagePolicy,
   AbilityOverride,
+  DayNominationRecord,
   DeathCause,
   DefensiveModifier,
   EngineIntent,
@@ -125,6 +126,8 @@ export type EngineRoleDefinition = {
   getDynamicStatusEffects?: (ctx: EngineRoleContext) => TimedStatusEffect[]
   getDynamicModifiers?: (ctx: EngineRoleContext) => DefensiveModifier[]
   getTriggerRegistrations?: (ctx: EngineRoleContext) => TriggerRegistration[]
+  /** Whether this player's own vote counts, checked when voting closes. */
+  countsVote?: (ctx: EngineRoleContext, nomination: DayNominationRecord) => boolean
   getPhaseTriggers?: (ctx: EngineRoleContext) => EngineRolePhaseTrigger[]
   getRoleEntryTriggers?: (ctx: EngineRoleContext) => EngineRoleEntryTrigger[]
   getRoleTriggers?: (ctx: EngineRoleContext) => EngineRoleTrigger[]

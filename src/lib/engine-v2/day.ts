@@ -1,6 +1,7 @@
 import { runLethalIntent } from './runLethalIntent'
 import { cloneEngineState, getPlayer, type EngineState } from './state'
 import { recordTriggerEvent } from './scheduler'
+import { getEngineRoleDefinition } from './roles/registry'
 import type {
   DayBlockState,
   DayExecutionState,
@@ -283,6 +284,18 @@ export function castVote(
   })
 }
 
+function countsVote(
+  state: EngineState,
+  nomination: DayNominationRecord,
+  voterId: string,
+): boolean {
+  const player = getPlayer(state, voterId)
+  if (!player) return false
+
+  const definition = getEngineRoleDefinition(player.roleId)
+  return definition?.countsVote?.({ state, player }, nomination) ?? true
+}
+
 export function closeVote(
   state: EngineState,
   nominationId: string,
@@ -294,6 +307,9 @@ export function closeVote(
 
   const closedNomination = {
     ...nomination,
+    votes: nomination.votes.filter((voterId) =>
+      countsVote(state, nomination, voterId),
+    ),
     status: 'closed' as const,
     closedAtEventIndex: state.events.length,
   }
