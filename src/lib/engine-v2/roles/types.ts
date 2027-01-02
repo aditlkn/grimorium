@@ -133,6 +133,8 @@ export type EngineRoleDefinition = {
   /** Whether this player's own vote counts, checked when voting closes. */
   countsVote?: (ctx: EngineRoleContext, nomination: DayNominationRecord) => boolean
   getPhaseTriggers?: (ctx: EngineRoleContext) => EngineRolePhaseTrigger[]
+  /** Whether this player has to be the one who becomes the next Demon. */
+  becomesNextDemon?: (ctx: EngineRoleContext) => boolean
   getRoleEntryTriggers?: (ctx: EngineRoleContext) => EngineRoleEntryTrigger[]
   getRoleTriggers?: (ctx: EngineRoleContext) => EngineRoleTrigger[]
   performAbility?: (

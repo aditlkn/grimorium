@@ -15,6 +15,7 @@ import { fangGuRole } from './definition/fangGu'
 import { foolRole } from './definition/fool'
 import { flowergirlRole } from './definition/flowergirl'
 import { fortuneTellerRole } from './definition/fortuneTeller'
+import { impRole } from './definition/imp'
 import { investigatorRole } from './definition/investigator'
 import { klutzRole } from './definition/klutz'
 import { librarianRole } from './definition/librarian'
@@ -59,6 +60,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [foolRole.id]: foolRole,
   [flowergirlRole.id]: flowergirlRole,
   [fortuneTellerRole.id]: fortuneTellerRole,
+  [impRole.id]: impRole,
   [investigatorRole.id]: investigatorRole,
   [klutzRole.id]: klutzRole,
   [librarianRole.id]: librarianRole,
