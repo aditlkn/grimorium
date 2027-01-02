@@ -33,11 +33,13 @@ function buildSwapResult(
         playerId: firstId,
         newRoleId: second.roleId,
         reveal: 'pending',
+        includeNewRoleInitialEffects: true,
       },
       {
         playerId: secondId,
         newRoleId: first.roleId,
         reveal: 'pending',
+        includeNewRoleInitialEffects: true,
       },
     ],
   })
@@ -108,7 +110,10 @@ function BarberNightFollowUp({
           ...result,
           removeEffects: {
             ...result.removeEffects,
-            [playerId]: ['barber_swap_pending'],
+            [playerId]: [
+              ...(result.removeEffects?.[playerId] ?? []),
+              'barber_swap_pending',
+            ],
           },
         })
       }}
