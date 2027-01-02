@@ -30,6 +30,8 @@ import { resolveSpecialExecution } from './day'
 export type EngineState = {
   phase: EnginePhase
   nightSequence: number
+  /** The characters on the script. Null means any character. */
+  scriptRoleIds: string[] | null
   day: DayState
   gameOutcome: GameOutcomeState
   players: EnginePlayer[]
@@ -132,10 +134,12 @@ export function createActiveGameOutcomeState(): GameOutcomeState {
 export function createEngineState(
   players: EnginePlayer[],
   phase: EnginePhase = 'other_night',
+  scriptRoleIds: string[] | null = null,
 ): EngineState {
   return {
     phase,
     nightSequence: 0,
+    scriptRoleIds,
     day: createEmptyDayState(),
     gameOutcome: createActiveGameOutcomeState(),
     players,
@@ -857,6 +861,55 @@ export function resolveStorytellerChoice(
         id: `notice-choice-${choiceId}-${selectedValueId}-${nextState.storytellerNotices.length}`,
         resolutionMode: 'automatic',
         ...action.notice,
+      })
+      continue
+    }
+
+    if (action.kind === 'queue_role_signal_any_players_choice') {
+      const others = nextState.players.filter(
+        ({ id }) => id !== action.infoPlayerId,
+      )
+      const pairs = others.flatMap((first, index) =>
+        others.slice(index + 1).map((second) => ({
+          id: `${first.id}|${second.id}`,
+          label: `${first.name} + ${second.name}`,
+        })),
+      )
+
+      nextState = requestStorytellerChoice(nextState, {
+        id: `${choiceId}:players:${selectedValueId}`,
+        resolutionMode: 'choice_required',
+        kind: 'player_selection',
+        title: choice.title,
+        message: `Choose the two players to show for ${selectedValueId}.`,
+        sourcePlayerId: action.infoPlayerId,
+        sourceRoleId: action.sourceRoleId,
+        candidatePlayerIds: pairs.map(({ id }) => id),
+        candidateLabels: Object.fromEntries(
+          pairs.map(({ id, label }) => [id, label]),
+        ),
+        onResolve: [
+          {
+            kind: 'queue_information_from_selection',
+            packet: {
+              audience: 'player',
+              playerId: action.infoPlayerId,
+              title: action.packetTitle,
+              summary: `${action.packetSummaryPrefix} ${selectedValueId}.`,
+              sourcePlayerId: action.infoPlayerId,
+              sourceRoleId: action.sourceRoleId,
+            },
+            fragments: [
+              { kind: 'text', text: 'One of these players is ' },
+              { kind: 'role', roleId: selectedValueId },
+              { kind: 'text', text: ': ' },
+              { kind: 'selected_player_pair_first' },
+              { kind: 'text', text: ' or ' },
+              { kind: 'selected_player_pair_second' },
+              { kind: 'text', text: '.' },
+            ],
+          },
+        ],
       })
       continue
     }

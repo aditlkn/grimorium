@@ -1,4 +1,4 @@
-import { getAllRoles } from '../../../roles'
+import { getScriptRoleIds } from '../../roleHelpers'
 import {
   constrainedFalseRolePolicy,
   createInformationFlow,
@@ -68,10 +68,11 @@ function initializeTrackedExecutionFromDayState(
   return nextState
 }
 
-function getFallbackRoleIds(actualRoleId: string): string[] {
-  return getAllRoles()
-    .map((role) => role.id)
-    .filter((roleId) => roleId !== actualRoleId)
+function getFallbackRoleIds(
+  state: EngineState,
+  actualRoleId: string,
+): string[] {
+  return getScriptRoleIds(state).filter((roleId) => roleId !== actualRoleId)
 }
 
 function createUndertakerResult(
@@ -114,7 +115,7 @@ function createUndertakerResult(
         promptTitle: 'Choose Undertaker result',
         promptMessage:
           'This ability is malfunctioning. Choose which role to show for the executed player.',
-        candidateRoleIds: getFallbackRoleIds(tracked.executedRoleId),
+        candidateRoleIds: getFallbackRoleIds(state, tracked.executedRoleId),
         packet: {
           title: 'Undertaker',
           summary: 'Storyteller-selected malfunction result.',

@@ -1,4 +1,4 @@
-import { getAllRoles } from '../../../roles'
+import { getScriptRoleIds } from '../../roleHelpers'
 import {
   constrainedFalseRolePolicy,
   createInformationFlow,
@@ -8,10 +8,11 @@ import { createAutomaticOutcomeNoticeIntent } from '../../storyteller'
 import { addAbilityOverride, getPlayer, type EngineState } from '../../state'
 import type { EngineRoleDefinition } from '../types'
 
-function getFallbackRoleIds(actualRoleId: string): string[] {
-  return getAllRoles()
-    .map((role) => role.id)
-    .filter((roleId) => roleId !== actualRoleId)
+function getFallbackRoleIds(
+  state: EngineState,
+  actualRoleId: string,
+): string[] {
+  return getScriptRoleIds(state).filter((roleId) => roleId !== actualRoleId)
 }
 
 function createRavenkeeperResult(
@@ -49,7 +50,7 @@ function createRavenkeeperResult(
         promptTitle: 'Choose Ravenkeeper result',
         promptMessage:
           'This ability is malfunctioning. Choose which role to show for the chosen player.',
-        candidateRoleIds: getFallbackRoleIds(target.roleId),
+        candidateRoleIds: getFallbackRoleIds(state, target.roleId),
         packet: {
           title: 'Ravenkeeper',
           summary: 'Storyteller-selected malfunction result.',
