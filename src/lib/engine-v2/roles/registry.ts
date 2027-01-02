@@ -27,6 +27,7 @@ import { sageRole } from './definition/sage'
 import { seamstressRole } from './definition/seamstress'
 import { snakeCharmerRole } from './definition/snakeCharmer'
 import { sweetheartRole } from './definition/sweetheart'
+import { slayerRole } from './definition/slayer'
 import { teaLadyRole } from './definition/teaLady'
 import { townCrierRole } from './definition/townCrier'
 import { undertakerRole } from './definition/undertaker'
@@ -66,6 +67,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [seamstressRole.id]: seamstressRole,
   [snakeCharmerRole.id]: snakeCharmerRole,
   [sweetheartRole.id]: sweetheartRole,
+  [slayerRole.id]: slayerRole,
   [teaLadyRole.id]: teaLadyRole,
   [townCrierRole.id]: townCrierRole,
   [undertakerRole.id]: undertakerRole,
