@@ -39,6 +39,8 @@ export type EnginePlayer = {
   alignment: Alignment
   life: PlayerLifeState
   notes?: Record<string, unknown>
+  /** Their true character. Only set while working out what someone else sees. */
+  trueRoleId?: string
 }
 
 export type DayNominationStatus = 'opened' | 'closed' | 'cancelled'
@@ -229,6 +231,11 @@ export type StorytellerResolutionAction =
       decoyChoiceMessagePrefix: string
       packetTitle: string
       packetSummaryPrefix: string
+    }
+  | {
+      /** Gives the packet with the selected id. */
+      kind: 'queue_selected_information'
+      packets: Record<string, InformationPacket>
     }
   | {
       kind: 'emit_notice_if_selected_player_alignment'

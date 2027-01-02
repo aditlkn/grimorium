@@ -22,12 +22,14 @@ import { oracleRole } from './definition/oracle'
 import { pitHagRole } from './definition/pitHag'
 import { professorRole } from './definition/professor'
 import { ravenkeeperRole } from './definition/ravenkeeper'
+import { recluseRole } from './definition/recluse'
 import { sageRole } from './definition/sage'
 import { seamstressRole } from './definition/seamstress'
 import { snakeCharmerRole } from './definition/snakeCharmer'
 import { sweetheartRole } from './definition/sweetheart'
 import { teaLadyRole } from './definition/teaLady'
 import { townCrierRole } from './definition/townCrier'
+import { spyRole } from './definition/spy'
 import { undertakerRole } from './definition/undertaker'
 import { vigormortisRole } from './definition/vigormortis'
 import { virginRole } from './definition/virgin'
@@ -60,12 +62,14 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [pitHagRole.id]: pitHagRole,
   [professorRole.id]: professorRole,
   [ravenkeeperRole.id]: ravenkeeperRole,
+  [recluseRole.id]: recluseRole,
   [sageRole.id]: sageRole,
   [seamstressRole.id]: seamstressRole,
   [snakeCharmerRole.id]: snakeCharmerRole,
   [sweetheartRole.id]: sweetheartRole,
   [teaLadyRole.id]: teaLadyRole,
   [townCrierRole.id]: townCrierRole,
+  [spyRole.id]: spyRole,
   [undertakerRole.id]: undertakerRole,
   [vigormortisRole.id]: vigormortisRole,
   [virginRole.id]: virginRole,
