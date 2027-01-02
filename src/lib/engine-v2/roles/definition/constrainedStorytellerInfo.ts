@@ -12,7 +12,7 @@ import type {
   StorytellerChoice,
 } from '../../types'
 import type { EngineState } from '../../state'
-import { isPlayerMalfunctioning } from '../runtime'
+import { isPlayerMalfunctioning, mustLearnFalseInformation } from '../runtime'
 
 type ChoiceKind = StorytellerChoice['kind']
 
@@ -88,12 +88,15 @@ export type MalfunctionPolicy =
       packet: PacketTemplate
     }
 
+/** With `mustBeFalse`, the Storyteller isn't offered the true answer. */
+type AppliedMalfunctionPolicy = MalfunctionPolicy & { mustBeFalse?: boolean }
+
 type InformationFlowConfig<TTruth> = {
   id: string
   playerId: string
   sourceRoleId: string
   truthful: () => TruthfulInfo<TTruth>
-  malfunctionPolicy?: MalfunctionPolicy | null
+  malfunctionPolicy?: AppliedMalfunctionPolicy | null
 }
 
 export function getRoleChoiceLabels(roleIds: string[]): Record<string, string> {
@@ -251,16 +254,34 @@ export function createDeterministicInformationPacket(input: {
   })
 }
 
+function withoutAnswer(intent: EngineIntent, truth: string): EngineIntent {
+  if (intent.kind !== 'storyteller_choice') return intent
+
+  return {
+    ...intent,
+    choice: {
+      ...intent.choice,
+      message: `${intent.choice.message} It must be false, so the true answer is left out.`,
+      candidatePlayerIds: intent.choice.candidatePlayerIds.filter(
+        (answer) => !answer.split('|').includes(truth),
+      ),
+    },
+  }
+}
+
 export function createInformationFlow<TTruth>(
   config: InformationFlowConfig<TTruth>,
 ): EngineIntent {
   if (config.malfunctionPolicy) {
-    return createChoiceFromPolicy({
+    const choice = createChoiceFromPolicy({
       id: config.id,
       playerId: config.playerId,
       sourceRoleId: config.sourceRoleId,
       policy: config.malfunctionPolicy,
     })
+    return config.malfunctionPolicy.mustBeFalse
+      ? withoutAnswer(choice, String(config.truthful().truth))
+      : choice
   }
 
   const truthful = config.truthful()
@@ -335,7 +356,10 @@ export function playerMalfunctionPolicy(
   state: EngineState,
   playerId: string,
   policy: MalfunctionPolicy,
-): MalfunctionPolicy | null {
+): AppliedMalfunctionPolicy | null {
+  if (mustLearnFalseInformation(state, playerId)) {
+    return { ...policy, mustBeFalse: true }
+  }
   return isPlayerMalfunctioning(state, playerId) ? policy : null
 }
 

@@ -17,6 +17,7 @@ export const vortoxRole: EngineRoleDefinition = {
       malfunctionPolicy: 'fail_closed',
     },
   ],
+  forcesFalseInformation: ({ state, player }) => isRoleActive(state, player.id),
   getRoleTriggers: () => [
     {
       id: 'vortox:on-no-execution',

@@ -128,6 +128,8 @@ export type EngineRoleDefinition = {
   getPhaseTriggers?: (ctx: EngineRoleContext) => EngineRolePhaseTrigger[]
   getRoleEntryTriggers?: (ctx: EngineRoleContext) => EngineRoleEntryTrigger[]
   getRoleTriggers?: (ctx: EngineRoleContext) => EngineRoleTrigger[]
+  /** While true, Townsfolk abilities give false information. */
+  forcesFalseInformation?: (ctx: EngineRoleContext) => boolean
   performAbility?: (
     ctx: EngineRoleContext,
     action: EngineRoleAction,

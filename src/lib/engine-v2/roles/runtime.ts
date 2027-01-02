@@ -9,6 +9,7 @@ import type {
   EngineEvent,
   EnginePlayer,
 } from '../types'
+import { getResolvedRoleTeam } from '../roleMetadata'
 import { getEngineRoleDefinition } from './registry'
 import type { EngineRoleAction, EngineRoleResult } from './types'
 
@@ -51,6 +52,24 @@ export function isPlayerMalfunctioning(state: EngineState, playerId: string): bo
   return (
     hasEffectiveStatusEffect(state, playerId, 'poisoned') ||
     hasEffectiveStatusEffect(state, playerId, 'drunk')
+  )
+}
+
+/** Whether what this player learns has to be false, poisoned or not. */
+export function mustLearnFalseInformation(
+  state: EngineState,
+  playerId: string,
+): boolean {
+  const learner = getPlayer(state, playerId)
+  if (!learner || getResolvedRoleTeam(learner.roleId) !== 'townsfolk') {
+    return false
+  }
+
+  return state.players.some((player) =>
+    getEngineRoleDefinition(player.roleId)?.forcesFalseInformation?.({
+      state,
+      player,
+    }),
   )
 }
 
