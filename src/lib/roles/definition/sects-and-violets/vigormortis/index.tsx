@@ -26,6 +26,7 @@ const definition: RoleDefinition = {
   icon: 'crown',
   nightOrder: 31,
   chaos: 86,
+  distributionModifier: { outsider: -1, townsfolk: 1 },
   shouldWake: (game, player) =>
     isAlive(player) && (game.history.at(-1)?.stateAfter.round ?? 0) > 1,
   initialEffects: [{ type: 'vigormortis_demon', expiresAt: 'never' }],
