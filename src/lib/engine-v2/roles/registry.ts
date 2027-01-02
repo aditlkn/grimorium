@@ -5,6 +5,7 @@ import { cerenovusRole } from './definition/cerenovus'
 import { clockmakerRole } from './definition/clockmaker'
 import { chefRole } from './definition/chef'
 import { dreamerRole } from './definition/dreamer'
+import { drunkRole } from './definition/drunk'
 import { evilTwinRole } from './definition/evilTwin'
 import { empathRole } from './definition/empath'
 import { foolRole } from './definition/fool'
@@ -44,6 +45,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [chefRole.id]: chefRole,
   [clockmakerRole.id]: clockmakerRole,
   [dreamerRole.id]: dreamerRole,
+  [drunkRole.id]: drunkRole,
   [evilTwinRole.id]: evilTwinRole,
   [empathRole.id]: empathRole,
   [foolRole.id]: foolRole,
