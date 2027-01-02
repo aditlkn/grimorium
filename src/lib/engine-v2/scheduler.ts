@@ -4,7 +4,7 @@ import { processAftermath } from './aftermath'
 import { commitResolvedLethal } from './commit'
 import { processRoleTriggerEvent } from './roleTriggers'
 import { resolveLethalIntent } from './resolution'
-import type { EngineState } from './state'
+import { createEmptyDayState, type EngineState } from './state'
 import { releaseTriggerRegistrations } from './triggers'
 import type {
   EngineEvent,
@@ -51,10 +51,18 @@ export function setEnginePhase(
   }
 
   const enteringNewNight = isNightPhase(phase) && !isNightPhase(state.phase)
+  const startsNewDay =
+    phase === 'day' && (isNightPhase(state.phase) || state.phase === 'dawn')
   const phaseState = {
     ...state,
     phase,
     nightSequence: enteringNewNight ? state.nightSequence + 1 : state.nightSequence,
+    day: startsNewDay
+      ? {
+          ...createEmptyDayState(),
+          ghostVotesSpentByPlayerId: state.day.ghostVotesSpentByPlayerId,
+        }
+      : state.day,
     events: [
       ...state.events,
       { type: 'phase_changed', phase } satisfies EngineEvent,

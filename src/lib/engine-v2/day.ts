@@ -122,6 +122,7 @@ export function startNomination(
   if (
     nominator.life.projection.canNominate !== true ||
     nominee.life.projection.publicState !== 'alive' ||
+    state.day.execution.status !== 'pending' ||
     state.day.votingOpen
   ) {
     return state
@@ -348,6 +349,8 @@ export function resolveExecution(
   state: EngineState,
   reason?: string,
 ): EngineState {
+  if (state.day.execution.status === 'resolved') return state
+
   const block = state.day.block
 
   if (!block.nomineeId || block.tied || block.voteCount <= 0) {
