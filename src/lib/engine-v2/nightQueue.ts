@@ -264,10 +264,11 @@ export function getEngineNightQueue(
         return
       }
 
+      const isTooLate = becameTooLate(state, player.id, wakeRoleIds)
       if (
+        isTooLate &&
         !evaluation.hasPendingInformation &&
-        !evaluation.hasPendingChoice &&
-        becameTooLate(state, player.id, wakeRoleIds)
+        !evaluation.hasPendingChoice
       ) {
         return
       }
@@ -283,7 +284,7 @@ export function getEngineNightQueue(
         note: entry.note,
         hasPendingInformation: evaluation.hasPendingInformation,
         hasPendingChoice: evaluation.hasPendingChoice,
-        availableActionKinds: evaluation.availableActionKinds,
+        availableActionKinds: isTooLate ? [] : evaluation.availableActionKinds,
       })
     })
   })
