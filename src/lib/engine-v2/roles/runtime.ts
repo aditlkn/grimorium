@@ -185,6 +185,10 @@ export function canUseAbility(
     return true
   }
 
+  if (policy.cadence === 'once_per_day' && state.phase !== 'day') {
+    return false
+  }
+
   const usage = state.abilityUsage[getAbilityUsageKey(playerId, policy.abilityId)]
   if (!usage) {
     return true
@@ -199,6 +203,10 @@ export function canUseAbility(
       return false
     }
     return usage.lastUsedNightSequence !== state.nightSequence
+  }
+
+  if (policy.cadence === 'once_per_day') {
+    return usage.lastUsedDaySequence !== state.nightSequence
   }
 
   return usage.useCount < (policy.maxUses ?? 1)
@@ -217,6 +225,10 @@ export function recordAbilityUse(
     lastUsedNightSequence: isNightPhase(state.phase)
       ? state.nightSequence
       : previous?.lastUsedNightSequence,
+    lastUsedDaySequence:
+      state.phase === 'day'
+        ? state.nightSequence
+        : previous?.lastUsedDaySequence,
   }
 
   return {

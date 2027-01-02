@@ -92,6 +92,7 @@ export type AbilityUsageCadence =
   | 'at_will'
   | 'once_per_game'
   | 'once_per_night'
+  | 'once_per_day'
   | 'n_times_per_game'
 
 export type AbilityUsageConsumeWhen = 'on_attempt' | 'on_success'
@@ -115,6 +116,8 @@ export type AbilityUsagePolicy = {
 export type AbilityUsageRecord = {
   useCount: number
   lastUsedNightSequence?: number
+  /** The night before the day it was last used. */
+  lastUsedDaySequence?: number
 }
 
 export type AbilityOverride = {
