@@ -88,6 +88,7 @@ const definition: RoleDefinition = {
           description={roleT.configureDescription}
           trueLabel={roleT.yesLabel}
           falseLabel={roleT.noLabel}
+          trueValue={actualValue}
           falseInfoMode={falseInfoMode}
           onSelect={(value) => {
             setFalseValue(value)
