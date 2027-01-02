@@ -1887,6 +1887,7 @@ describe('engine-v2 lethal kernel', () => {
         createPlayer('undertaker', 'undertaker'),
         createPlayer('target', 'dreamer'),
         createPlayer('imp', 'imp', 'evil'),
+        createPlayer('extra', 'artist'),
       ], 'day'),
       day: {
         ...createEngineState([], 'day').day,
@@ -1961,6 +1962,7 @@ describe('engine-v2 lethal kernel', () => {
         createPlayer('raven', 'ravenkeeper'),
         createPlayer('imp', 'imp', 'evil'),
         createPlayer('target', 'dreamer'),
+        createPlayer('extra', 'artist'),
       ], 'other_night'),
       {
         targetPlayerId: 'raven',
