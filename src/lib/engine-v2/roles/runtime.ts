@@ -1,3 +1,4 @@
+import { applyRegistrations } from '../registration'
 import { getPlayer, isPlayerTrulyAlive, type EngineState } from '../state'
 import { getEffectiveAbilityOverrides, hasEffectiveStatusEffect } from '../derived'
 import { resolveEngineIntent, resolveEngineIntents } from '../intents'
@@ -277,7 +278,17 @@ export function applyRoleAbility(
     { state: stateForExecution, player: currentPlayer },
     action,
   )
-  const resolvedState = applyEngineRoleResult(stateForExecution, nextState)
+  const resolvedState = applyEngineRoleResult(
+    stateForExecution,
+    applyRegistrations(
+      {
+        state: stateForExecution,
+        player: { ...currentPlayer, roleId: player.roleId },
+      },
+      nextState,
+      (ctx) => definition.performAbility?.(ctx, action) ?? ctx.state,
+    ),
+  )
 
   if (policy && policy.consumeWhen === 'on_success' && resolvedState !== stateForExecution) {
     return recordAbilityUse(resolvedState, playerId, policy)
