@@ -18,7 +18,10 @@ import { PlayerPickerList, RolePickerGrid } from '../../../../../components/inpu
 import { Button, Icon, BackButton } from '../../../../../components/atoms'
 import { ScreenFooter } from '../../../../../components/layouts/ScreenFooter'
 import { getRolesForGame } from '../../../index'
-import { canActWhileDeadUnderVigormortis } from '../../../runtime-helpers'
+import {
+  canActWhileDeadUnderVigormortis,
+  onlyIfAbilityWorks,
+} from '../../../runtime-helpers'
 import {
   buildTransformationStateChanges,
   type TransformationQueuePolicy,
@@ -171,7 +174,7 @@ const definition: RoleDefinition = {
                     },
                   ],
                 })
-                onComplete({
+                onComplete(onlyIfAbilityWorks(player, {
                   entries: [
                     {
                       type: 'night_action',
@@ -194,7 +197,7 @@ const definition: RoleDefinition = {
                   removeEffects: transformation.removeEffects,
                   changeAlignments: transformation.changeAlignments,
                   changeRoles: transformation.changeRoles,
-                })
+                }))
               }}
               disabled={!selectedRoleId}
               fullWidth
