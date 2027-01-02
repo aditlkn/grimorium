@@ -4,7 +4,7 @@ import {
   playerMalfunctionPolicy,
 } from './constrainedStorytellerInfo'
 import { getResolvedRoleTeam } from '../../roleHelpers'
-import { getPlayer, isPlayerTrulyAlive } from '../../state'
+import { getPlayer } from '../../state'
 import type { EngineRoleDefinition } from '../types'
 
 export const fortuneTellerRole: EngineRoleDefinition = {
@@ -35,7 +35,7 @@ export const fortuneTellerRole: EngineRoleDefinition = {
 
     const first = getPlayer(state, action.firstPlayerId)
     const second = getPlayer(state, action.secondPlayerId)
-    if (!first || !second || !isPlayerTrulyAlive(first) || !isPlayerTrulyAlive(second)) {
+    if (!first || !second) {
       return state
     }
 
