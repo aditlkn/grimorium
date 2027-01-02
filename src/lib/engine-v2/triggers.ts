@@ -4,6 +4,7 @@ import {
   scheduleStatusEffect,
 } from './effects'
 import { resolveEngineIntent } from './intents'
+import { hasWorkingAbility } from './roles/runtime'
 import type { EngineState } from './state'
 import { removeModifier, updatePlayer } from './state'
 import type {
@@ -72,6 +73,11 @@ export function releaseTriggerRegistrations(
   }
 
   for (const registration of matching) {
+    const source = registration.requiresAbility
+    if (source && !hasWorkingAbility(nextState, source.playerId, source.roleId)) {
+      continue
+    }
+
     nextState = {
       ...nextState,
       events: [

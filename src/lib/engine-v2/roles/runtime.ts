@@ -160,6 +160,27 @@ export function applyEngineRoleResult(
   return result
 }
 
+/** Whether the player is still this character, sober, and alive or allowed to act dead. */
+export function hasWorkingAbility(
+  state: EngineState,
+  playerId: string,
+  roleId: string,
+): boolean {
+  const player = getPlayer(state, playerId)
+  if (!player || player.roleId !== roleId) return false
+  if (isPlayerMalfunctioning(state, playerId)) return false
+  if (getEngineRoleDefinition(roleId)?.losesAbility?.({ state, player })) {
+    return false
+  }
+
+  return (
+    isPlayerTrulyAlive(player) ||
+    getEffectiveAbilityOverrides(state).some(
+      (override) => override.playerId === playerId && override.allowWhileDead,
+    )
+  )
+}
+
 function resolveAllowedWhile(
   state: EngineState,
   playerId: string,
@@ -180,6 +201,12 @@ export function canUseAbility(
 ): boolean {
   const player = getPlayer(state, playerId)
   if (!player) {
+    return false
+  }
+
+  if (
+    getEngineRoleDefinition(player.roleId)?.losesAbility?.({ state, player })
+  ) {
     return false
   }
 

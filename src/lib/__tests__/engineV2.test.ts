@@ -312,6 +312,8 @@ describe('engine-v2 lethal kernel', () => {
       createEngineState([
         createPlayer('witch', 'witch', 'evil'),
         createPlayer('target', 'dreamer'),
+        createPlayer('a', 'artist'),
+        createPlayer('b', 'sage'),
       ], 'other_night'),
       'witch',
       {
@@ -347,6 +349,7 @@ describe('engine-v2 lethal kernel', () => {
       createPlayer('witch', 'witch', 'evil'),
       createPlayer('a', 'dreamer'),
       createPlayer('b', 'clockmaker'),
+      createPlayer('c', 'artist'),
     ], 'other_night')
 
     const first = applyRoleAbility(nightState, 'witch', {
@@ -403,6 +406,10 @@ describe('engine-v2 lethal kernel', () => {
           life: createDeadLifeState(1),
         },
         createPlayer('target', 'dreamer'),
+        createPlayer('a', 'artist'),
+        createPlayer('b', 'sage'),
+        createPlayer('c', 'oracle'),
+        createPlayer('d', 'klutz'),
       ], 'other_night'),
       {
         id: 'vigormortis-dead-minion',
@@ -461,6 +468,7 @@ describe('engine-v2 lethal kernel', () => {
         createPlayer('target', 'dreamer'),
         createPlayer('witch', 'witch', 'evil'),
         createPlayer('town', 'clockmaker'),
+        createPlayer('a', 'artist'),
       ], 'other_night'),
       'vig',
       {
@@ -1183,6 +1191,8 @@ describe('engine-v2 lethal kernel', () => {
       createEngineState([
         createPlayer('witch', 'witch', 'evil'),
         createPlayer('target', 'dreamer'),
+        createPlayer('a', 'artist'),
+        createPlayer('b', 'sage'),
       ], 'other_night'),
       'witch',
       {

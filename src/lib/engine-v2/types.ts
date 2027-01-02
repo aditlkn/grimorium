@@ -582,6 +582,8 @@ export type TriggerRegistration = {
         playerId?: string
       }
   action: TriggerRegistrationAction
+  /** Does nothing if this player no longer has a working ability. */
+  requiresAbility?: { playerId: string; roleId: string }
   consumeWhen?: 'on_fire' | 'never'
   expiresAt?: TriggerSchedule
   once?: boolean
