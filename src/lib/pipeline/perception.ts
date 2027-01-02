@@ -5,8 +5,12 @@ import {
   isMalfunctioning,
   resolveCanRegisterAs,
 } from '../effects'
-import { getCurrentRoleId, getCurrentRoleTeam } from '../identity'
-import { isEvilTeam, TeamId } from '../teams'
+import {
+  getCurrentAlignment,
+  getCurrentRoleId,
+  getCurrentRoleTeam,
+} from '../identity'
+import { TeamId } from '../teams'
 import { Perception, PerceptionContext } from './types'
 
 type RawPerception = Perception & { team?: TeamId }
@@ -45,7 +49,7 @@ export function perceive(
   let perception: Perception = {
     roleId: getCurrentRoleId(targetPlayer),
     roleTeam,
-    alignment: isEvilTeam(roleTeam) ? 'evil' : 'good',
+    alignment: getCurrentAlignment(targetPlayer),
   }
 
   // Collect and apply perception modifiers from the target's effects
