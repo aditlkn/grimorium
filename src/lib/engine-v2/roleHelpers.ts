@@ -97,10 +97,9 @@ export function countClosestMinionDistance(state: EngineState): number {
 }
 
 export function countDeadEvilPlayers(state: EngineState): number {
-  return state.players.filter((player) => {
-    const team = getResolvedRoleTeam(player.roleId)
-    return !isPlayerTrulyAlive(player) && (team === MINION_TEAM || team === DEMON_TEAM)
-  }).length
+  return state.players.filter(
+    (player) => !isPlayerTrulyAlive(player) && player.alignment === 'evil',
+  ).length
 }
 
 export function playersShareAlignment(
