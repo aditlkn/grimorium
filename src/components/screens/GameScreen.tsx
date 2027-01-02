@@ -31,6 +31,7 @@ import {
   getNomineesToday,
   getBlockStatus,
   getVotesToBeat,
+  hasExecutionBeforeVote,
   hasVirginExecutionToday,
 } from '../../lib/game'
 import { isAlive } from '../../lib/types'
@@ -1257,7 +1258,7 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
             blockStatus={getBlockStatus(game)}
             dayActions={dayActions}
             nightSummary={{ deaths, round: state.round - 1 || state.round }}
-            nominationsBlocked={hasVirginExecutionToday(game)}
+            nominationsBlocked={hasExecutionBeforeVote(game)}
             onNominate={handleOpenNomination}
             onDayAction={handleOpenDayAction}
             onEndDay={handleEndDay}

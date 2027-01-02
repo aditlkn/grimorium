@@ -88,6 +88,7 @@ function resolveExecute(intent: Intent, state: GameState): StateChanges {
         ],
         data: {
           playerId: exec.playerId,
+          cause: exec.cause,
           ...(wasAlreadyDead ? { wasAlreadyDead } : {}),
         },
       },

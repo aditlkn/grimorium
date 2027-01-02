@@ -1078,8 +1078,8 @@ export type BlockStatus = {
 export function getBlockStatus(game: Game): BlockStatus {
   const dayStartIndex = findLastEventIndex(game, 'day_started')
   if (dayStartIndex === -1) return null
-  // The Virgin's nominator was today's one execution.
-  if (hasVirginExecutionToday(game)) return null
+  // Today's one execution has already happened.
+  if (hasExecutionBeforeVote(game)) return null
 
   let block: BlockStatus = null
 
@@ -1137,8 +1137,23 @@ export function getNomineesToday(game: Game): Set<string> {
 }
 
 /**
- * Check if a virgin execution happened today (nominations should be blocked).
+ * Whether someone was executed today without a vote, by the Virgin or for
+ * breaking madness. That ends nominations: there is one execution a day.
  */
+export function hasExecutionBeforeVote(game: Game): boolean {
+  const dayStartIndex = findLastEventIndex(game, 'day_started')
+  return (
+    hasVirginExecutionToday(game) ||
+    (dayStartIndex !== -1 &&
+      game.history
+        .slice(dayStartIndex + 1)
+        .some(
+          ({ type, data }) => type === 'execution' && data.cause === 'madness',
+        ))
+  )
+}
+
+/** Check if a virgin execution happened today. */
 export function hasVirginExecutionToday(game: Game): boolean {
   const dayStartIndex = findLastEventIndex(game, 'day_started')
   if (dayStartIndex === -1) return false

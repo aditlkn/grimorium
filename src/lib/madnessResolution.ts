@@ -203,30 +203,36 @@ export function buildResolvePendingMadnessResult(
     }
   }
 
+  if (mode === 'execute') {
+    return {
+      // The execution adds its own entry.
+      entries: [],
+      removeEffects: { [entry.playerId]: ['madness_break_pending'] },
+      intent: { type: 'execute', playerId: entry.playerId, cause: 'madness' },
+    }
+  }
+
   return {
     entries: [
       {
-        type: mode === 'execute' ? 'execution' : 'night_action',
+        type: 'night_action',
         message: [
-          { type: 'text', content: mode === 'execute' ? 'Madness execution: ' : 'Madness kill: ' },
+          { type: 'text', content: 'Madness kill: ' },
           { type: 'player', playerId: entry.playerId },
         ],
         data: {
           playerId: entry.playerId,
           roleId: entry.sourceRoleId,
-          action: mode === 'execute' ? 'madness_execute' : 'madness_kill',
+          action: 'madness_kill',
         },
       },
     ],
     removeEffects: { [entry.playerId]: ['madness_break_pending'] },
-    intent:
-      mode === 'execute'
-        ? { type: 'execute', playerId: entry.playerId, cause: 'madness' }
-        : {
-            type: 'kill',
-            sourceId: entry.sourceRoleId,
-            targetId: entry.playerId,
-            cause: 'madness',
-          },
+    intent: {
+      type: 'kill',
+      sourceId: entry.sourceRoleId,
+      targetId: entry.playerId,
+      cause: 'madness',
+    },
   }
 }
