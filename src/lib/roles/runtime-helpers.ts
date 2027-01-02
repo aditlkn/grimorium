@@ -1,7 +1,7 @@
 import { getEffect, isMalfunctioning } from '../effects'
 import { getCurrentRoleId, getCurrentRoleTeam } from '../identity'
 import { Game, GameState, PlayerState, hasEffect, isAlive } from '../types'
-import type { RoleDefinition } from './types'
+import type { NightActionResult, RoleDefinition } from './types'
 
 export type FalseInfoMode = 'malfunction' | 'vortox'
 
@@ -19,6 +19,30 @@ export function canReusePreparedInfo(
 
 export function isRoleMalfunctioning(player: PlayerState): boolean {
   return isMalfunctioning(player)
+}
+
+/**
+ * A drunk or poisoned player still takes their turn, but nothing comes of it:
+ * only the choice itself is kept, for the Storyteller's history.
+ */
+export function onlyIfAbilityWorks(
+  player: PlayerState,
+  result: NightActionResult,
+): NightActionResult {
+  if (!isRoleMalfunctioning(player)) return result
+  const [choice] = result.entries
+  return {
+    entries: [
+      {
+        ...choice,
+        message: [
+          ...choice.message,
+          { type: 'text', content: ' Nothing happened: drunk or poisoned.' },
+        ],
+        data: { ...choice.data, malfunctioned: true },
+      },
+    ],
+  }
 }
 
 export function isVortoxAlive(state: GameState): boolean {

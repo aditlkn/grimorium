@@ -14,7 +14,10 @@ import { ScreenFooter } from '../../../../../components/layouts/ScreenFooter'
 import { PlayerFacingScreen } from '../../../../../components/layouts/PlayerFacingScreen'
 import { getRolesForGame } from '../../../index'
 import { isGoodRoleId } from '../helpers'
-import { canActWhileDeadUnderVigormortis } from '../../../runtime-helpers'
+import {
+  canActWhileDeadUnderVigormortis,
+  onlyIfAbilityWorks,
+} from '../../../runtime-helpers'
 
 import en from './i18n/en'
 import es from './i18n/es'
@@ -65,7 +68,7 @@ const definition: RoleDefinition = {
             <ScreenFooter borderColor='border-amber-500/30'>
               <Button
                 onClick={() =>
-                  onComplete({
+                  onComplete(onlyIfAbilityWorks(player, {
                     entries: [
                       {
                         type: 'night_action',
@@ -92,7 +95,7 @@ const definition: RoleDefinition = {
                         },
                       ],
                     },
-                  })
+                  }))
                 }
                 fullWidth
                 size='lg'
