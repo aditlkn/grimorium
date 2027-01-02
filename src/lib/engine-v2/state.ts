@@ -887,6 +887,55 @@ export function resolveStorytellerChoice(
       continue
     }
 
+    if (action.kind === 'queue_role_signal_any_players_choice') {
+      const others = nextState.players.filter(
+        ({ id }) => id !== action.infoPlayerId,
+      )
+      const pairs = others.flatMap((first, index) =>
+        others.slice(index + 1).map((second) => ({
+          id: `${first.id}|${second.id}`,
+          label: `${first.name} + ${second.name}`,
+        })),
+      )
+
+      nextState = requestStorytellerChoice(nextState, {
+        id: `${choiceId}:players:${selectedValueId}`,
+        resolutionMode: 'choice_required',
+        kind: 'player_selection',
+        title: choice.title,
+        message: `Choose the two players to show for ${selectedValueId}.`,
+        sourcePlayerId: action.infoPlayerId,
+        sourceRoleId: action.sourceRoleId,
+        candidatePlayerIds: pairs.map(({ id }) => id),
+        candidateLabels: Object.fromEntries(
+          pairs.map(({ id, label }) => [id, label]),
+        ),
+        onResolve: [
+          {
+            kind: 'queue_information_from_selection',
+            packet: {
+              audience: 'player',
+              playerId: action.infoPlayerId,
+              title: action.packetTitle,
+              summary: `${action.packetSummaryPrefix} ${selectedValueId}.`,
+              sourcePlayerId: action.infoPlayerId,
+              sourceRoleId: action.sourceRoleId,
+            },
+            fragments: [
+              { kind: 'text', text: 'One of these players is ' },
+              { kind: 'role', roleId: selectedValueId },
+              { kind: 'text', text: ': ' },
+              { kind: 'selected_player_pair_first' },
+              { kind: 'text', text: ' or ' },
+              { kind: 'selected_player_pair_second' },
+              { kind: 'text', text: '.' },
+            ],
+          },
+        ],
+      })
+      continue
+    }
+
     if (action.kind === 'propose_game_outcome_if_selected_player_alignment') {
       const selectedPlayer = getPlayer(nextState, selectedValueId)
       if (!selectedPlayer || !action.alignments.includes(selectedPlayer.alignment)) {
