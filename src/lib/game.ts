@@ -659,6 +659,19 @@ function getNightSystemSteps(game: Game, state: GameState): NightSystemStep[] {
   const steps: NightSystemStep[] = []
 
   if (state.round === 1) {
+    const nightStartIndex = findLastEventIndex(game, 'night_started')
+    const tonight = game.history.slice(nightStartIndex + 1)
+    // Evil information is given once, not again to whoever turns evil later.
+    const missedInfo = (player: PlayerState, step: NightSystemStepId) =>
+      tonight.some(({ data }) => data.systemStepId === step) &&
+      !tonight.some(
+        ({ data }) =>
+          data.systemStepId === step && data.playerId === player.id,
+      ) &&
+      tonight.some(
+        ({ type, data }) =>
+          type === 'role_changed' && data.playerId === player.id,
+      )
     const evilInfoPlan = resolveEvilInfoPlan(state)
     const skippedReasonCode = evilInfoPlan.reasonTags.includes(
       'global:under_seven_players',
@@ -668,6 +681,7 @@ function getNightSystemSteps(game: Game, state: GameState): NightSystemStep[] {
 
     for (const player of state.players) {
       if (getCurrentRoleTeam(player) !== 'minion') continue
+      if (missedInfo(player, 'minion_info')) continue
       steps.push({
         systemStepId: 'minion_info',
         roleId: getCurrentRoleId(player),
@@ -683,6 +697,7 @@ function getNightSystemSteps(game: Game, state: GameState): NightSystemStep[] {
       if (getCurrentRoleTeam(player) !== 'demon') {
         continue
       }
+      if (missedInfo(player, 'demon_info')) continue
       const shouldRun = shouldShowDemonFirstNightInfo(state, evilInfoPlan)
       steps.push({
         systemStepId: 'demon_info',
