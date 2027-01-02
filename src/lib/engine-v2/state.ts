@@ -24,6 +24,7 @@ import {
   createTimedStatusEffect,
   scheduleStatusEffect,
 } from './effects'
+import { refreshNightInformation } from './roleTriggers'
 import { findRoleHolder } from './roleHelpers'
 import { resolveSpecialExecution } from './day'
 
@@ -50,6 +51,14 @@ export type EngineState = {
   lastResolutionTrace: ResolutionTrace | null
   events: import('./types').EngineEvent[]
   aftermathHandlers: AftermathHandler[]
+  /** What each player was due to learn when the night began. */
+  nightInformation?: NightInformation[]
+}
+
+export type NightInformation = {
+  id: string
+  playerId: string
+  roleId: string
 }
 
 export function createAliveLifeState(): PlayerLifeState {
@@ -932,5 +941,5 @@ export function resolveStorytellerChoice(
     }
   }
 
-  return nextState
+  return refreshNightInformation(nextState)
 }
