@@ -2,6 +2,26 @@ import { processAftermath } from './aftermath'
 import { cloneEngineState, getPlayer, updatePlayer, type EngineState } from './state'
 import type { EngineEvent } from './types'
 
+/** Gives the player another character's ability, on top of their own. */
+export function gainAbility(
+  state: EngineState,
+  input: { playerId: string; roleId: string },
+): EngineState {
+  const player = getPlayer(state, input.playerId)
+  if (!player) return state
+
+  const event = { type: 'ability_gained', ...input } satisfies EngineEvent
+  const nextState = updatePlayer(state, player.id, (current) => ({
+    ...current,
+    gainedAbility: { roleId: input.roleId, heldAs: current.roleId },
+  }))
+
+  return processAftermath(
+    { ...nextState, events: [...nextState.events, event] },
+    [event],
+  ).state
+}
+
 export function changePlayerRole(
   state: EngineState,
   input: {
