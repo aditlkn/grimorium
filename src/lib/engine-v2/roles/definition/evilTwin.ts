@@ -1,3 +1,4 @@
+import { isRoleActive } from '../runtime'
 import { createInformationIntent } from '../../intents'
 import { clearPlayerNote, getPlayer, setPlayerNote, type EngineState } from '../../state'
 import {
@@ -28,6 +29,24 @@ function canBeTwins(evilTwin: EnginePlayer, other: EnginePlayer): boolean {
 export const evilTwinRole: EngineRoleDefinition = {
   id: 'evil_twin',
   roleTeam: 'minion',
+  blocksGoodWin: ({ state, player }) => {
+    const twinId = player.notes?.[COUNTERPART_NOTE_KEY]
+    const twin =
+      typeof twinId === 'string' ? getPlayer(state, twinId) : undefined
+    if (!twin || !isRoleActive(state, player.id)) return false
+
+    return (
+      twin.life.projection.trueState === 'alive' ||
+      // Executing the good twin is evil's win, even with the Demon dead.
+      (twin.alignment === 'good' &&
+        state.events.some(
+          (event) =>
+            event.type === 'player_died' &&
+            event.intent.targetPlayerId === twin.id &&
+            event.intent.cause === 'execution',
+        ))
+    )
+  },
   performAbility: ({ state, player }, action) => {
     if (action.kind !== 'link_twin' || typeof action.targetPlayerId !== 'string') {
       return state
