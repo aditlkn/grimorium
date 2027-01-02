@@ -124,6 +124,8 @@ export type EngineRoleDefinition = {
   getDynamicAbilityOverrides?: (ctx: EngineRoleContext) => AbilityOverride[]
   getDynamicStatusEffects?: (ctx: EngineRoleContext) => TimedStatusEffect[]
   getDynamicModifiers?: (ctx: EngineRoleContext) => DefensiveModifier[]
+  /** While true, good can't win. */
+  blocksGoodWin?: (ctx: EngineRoleContext) => boolean
   getTriggerRegistrations?: (ctx: EngineRoleContext) => TriggerRegistration[]
   getPhaseTriggers?: (ctx: EngineRoleContext) => EngineRolePhaseTrigger[]
   getRoleEntryTriggers?: (ctx: EngineRoleContext) => EngineRoleEntryTrigger[]
