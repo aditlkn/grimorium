@@ -15,9 +15,11 @@ registerEffectTranslations('drunk', 'es', es)
  * The Drunk's `roleId` is then changed to that Townsfolk role, and this
  * effect is applied permanently.
  *
- * The unconditional perception modifier ensures that any role checking this
+ * For the Drunk, the perception modifier ensures that any role checking this
  * player's identity (Undertaker, Ravenkeeper, Washerwoman, etc.) sees "Drunk"
- * and "Outsider" instead of the believed Townsfolk role.
+ * and "Outsider" instead of the believed Townsfolk role. Players made drunk by
+ * someone else (Sweetheart, Philosopher) have no `actualRole`, and are seen as
+ * who they are.
  *
  * Unlike Recluse's `canRegisterAs`, this does NOT declare `canRegisterAs`
  * because the misregistration is unconditional — no narrator configuration
@@ -37,11 +39,10 @@ const definition: EffectDefinition = {
   perceptionModifiers: [
     {
       context: ['role', 'roleTeam'],
-      modify: (perception) => ({
-        ...perception,
-        roleId: 'drunk',
-        roleTeam: 'outsider',
-      }),
+      modify: (perception, _target, _observer, _state, data) =>
+        data?.actualRole === 'drunk'
+          ? { ...perception, roleId: 'drunk', roleTeam: 'outsider' }
+          : perception,
     },
   ],
 }
