@@ -814,6 +814,7 @@ export type EngineEvent =
   | {
       type: 'ability_use_recorded'
       playerId: string
+      roleId: string
       abilityId: string
       actionKind: string
       useCount: number

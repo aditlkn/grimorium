@@ -208,6 +208,38 @@ function shouldIncludeAsFallback(
   }
 }
 
+/** Whether the player became this character tonight, after it was due to act. */
+function becameTooLate(
+  state: EngineState,
+  playerId: string,
+  wakeRoleIds: string[],
+): boolean {
+  let becameRoleId: string | null = null
+
+  for (let index = state.events.length - 1; index >= 0; index -= 1) {
+    const event = state.events[index]
+    if (event.type === 'phase_changed') return false
+
+    if (
+      becameRoleId === null &&
+      event.type === 'player_role_changed' &&
+      event.playerId === playerId
+    ) {
+      becameRoleId = event.newRoleId
+    } else if (
+      becameRoleId !== null &&
+      event.type === 'ability_use_recorded' &&
+      wakeRoleIds.includes(event.roleId)
+    ) {
+      return (
+        wakeRoleIds.indexOf(becameRoleId) <= wakeRoleIds.indexOf(event.roleId)
+      )
+    }
+  }
+
+  return false
+}
+
 export function getEngineNightQueue(
   state: EngineState,
   script: ScriptDefinition,
@@ -236,6 +268,15 @@ export function getEngineNightQueue(
         return
       }
 
+      const isTooLate = becameTooLate(state, player.id, wakeRoleIds)
+      if (
+        isTooLate &&
+        !evaluation.hasPendingInformation &&
+        !evaluation.hasPendingChoice
+      ) {
+        return
+      }
+
       const key = `${player.id}:${player.roleId}`
       seenKeys.add(key)
       result.push({
@@ -247,7 +288,7 @@ export function getEngineNightQueue(
         note: entry.note,
         hasPendingInformation: evaluation.hasPendingInformation,
         hasPendingChoice: evaluation.hasPendingChoice,
-        availableActionKinds: evaluation.availableActionKinds,
+        availableActionKinds: isTooLate ? [] : evaluation.availableActionKinds,
       })
     })
   })

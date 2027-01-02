@@ -232,6 +232,7 @@ export function recordAbilityUse(
       {
         type: 'ability_use_recorded',
         playerId,
+        roleId: getPlayer(state, playerId)?.roleId ?? '',
         abilityId: policy.abilityId,
         actionKind: policy.actionKind,
         useCount: nextUseCount,
