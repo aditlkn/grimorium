@@ -11,6 +11,8 @@ registerEffectTranslations('witch_curse', 'es', es)
 const witchCurseHandler: IntentHandler = {
   intentType: 'nominate',
   priority: 12,
+  // It's the Witch's ability, not the cursed player's.
+  ignoresMalfunction: true,
   appliesTo: (intent, effectPlayer) =>
     intent.type === 'nominate' &&
     (intent as NominateIntent).nominatorId === effectPlayer.id,

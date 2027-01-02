@@ -111,9 +111,11 @@ function collectActiveHandlers(
       const bypassHolderMalfunctionCheck =
         effectInstance.type === 'safe' && effectInstance.data?.source === 'monk'
 
-      if (!bypassHolderMalfunctionCheck && isMalfunctioning(player)) continue
+      const isDisabled =
+        !bypassHolderMalfunctionCheck && isMalfunctioning(player)
 
       for (const handler of effectDef.handlers) {
+        if (isDisabled && !handler.ignoresMalfunction) continue
         const types = Array.isArray(handler.intentType)
           ? handler.intentType
           : [handler.intentType]

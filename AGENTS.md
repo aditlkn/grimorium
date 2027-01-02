@@ -668,6 +668,8 @@ If no handler prevents an intent, a **default resolver** runs:
 | `nominate` | Creates nomination entry, transitions to voting phase |
 | `execute` | Creates execution entry, adds `dead` effect |
 
+A handler doesn't run while the player with the effect is drunk or poisoned. Set `ignoresMalfunction` on it if it should.
+
 ### Priority Conventions
 
 | Priority | Use Case |
