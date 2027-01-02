@@ -43,6 +43,7 @@ import { slayerRole } from './definition/slayer'
 import { teaLadyRole } from './definition/teaLady'
 import { soldierRole } from './definition/soldier'
 import { townCrierRole } from './definition/townCrier'
+import { spyRole } from './definition/spy'
 import { undertakerRole } from './definition/undertaker'
 import { vigormortisRole } from './definition/vigormortis'
 import { virginRole } from './definition/virgin'
@@ -96,6 +97,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [teaLadyRole.id]: teaLadyRole,
   [soldierRole.id]: soldierRole,
   [townCrierRole.id]: townCrierRole,
+  [spyRole.id]: spyRole,
   [undertakerRole.id]: undertakerRole,
   [vigormortisRole.id]: vigormortisRole,
   [virginRole.id]: virginRole,
