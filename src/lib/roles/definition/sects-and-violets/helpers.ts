@@ -1,4 +1,10 @@
-import { Game, GameState, PlayerState, isAlive } from '../../../types'
+import {
+  Game,
+  GameState,
+  HistoryEntry,
+  PlayerState,
+  isAlive,
+} from '../../../types'
 import { perceive } from '../../../pipeline'
 import { getNominatorsToday, getVotersToday } from '../../../game'
 import { getCurrentRoleId } from '../../../identity'
@@ -141,6 +147,19 @@ export function playersShareAlignment(
   )
 }
 
+/** The player with the character they had at the last such moment today. */
+function asTheyWere(
+  game: Game,
+  player: PlayerState,
+  didAct: (entry: HistoryEntry) => boolean,
+): PlayerState {
+  const then = [...game.history]
+    .reverse()
+    .find(didAct)
+    ?.stateAfter.players.find(({ id }) => id === player.id)
+  return then ? { ...player, roleId: then.roleId } : player
+}
+
 export function didDemonVoteToday(
   game: Game,
   observer: PlayerState,
@@ -150,7 +169,17 @@ export function didDemonVoteToday(
   return state.players.some(
     (player) =>
       voters.has(player.id) &&
-      perceive(player, observer, 'roleTeam', state).roleTeam === 'demon',
+      perceive(
+        asTheyWere(
+          game,
+          player,
+          ({ type, data }) =>
+            type === 'vote' && (data.votedIds as string[]).includes(player.id),
+        ),
+        observer,
+        'roleTeam',
+        state,
+      ).roleTeam === 'demon',
   )
 }
 
@@ -163,6 +192,16 @@ export function didMinionNominateToday(
   return state.players.some(
     (player) =>
       nominators.has(player.id) &&
-      perceive(player, observer, 'roleTeam', state).roleTeam === 'minion',
+      perceive(
+        asTheyWere(
+          game,
+          player,
+          ({ type, data }) =>
+            type === 'nomination' && data.nominatorId === player.id,
+        ),
+        observer,
+        'roleTeam',
+        state,
+      ).roleTeam === 'minion',
   )
 }
