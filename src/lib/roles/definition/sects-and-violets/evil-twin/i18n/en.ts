@@ -10,6 +10,8 @@ const en = {
   setupTitle: 'Choose the Good Twin',
   setupDescription: 'Select the good player linked to the Evil Twin.',
   setupConfirm: 'Link Twins',
+  twinTitle: 'Choose the Twin',
+  twinDescription: 'Select a player on the other side from the new Evil Twin.',
 } as const
 
 export default en

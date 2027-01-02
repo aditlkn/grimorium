@@ -54,6 +54,7 @@ export type EffectId =
   | 'cerenovus_madness'
   | 'evil_twin_link'
   | 'evil_twin_reveal_pending'
+  | 'evil_twin_unpaired'
   | 'fang_gu_jump'
   | 'vigormortis_demon'
   | 'vigormortis_killed'
