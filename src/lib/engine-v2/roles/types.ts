@@ -118,6 +118,8 @@ export type EngineRoleEntryTrigger = Omit<EngineRoleTrigger, 'event' | 'scope'> 
 export type EngineRoleDefinition = {
   id: string
   roleTeam?: RoleTeam
+  /** What this player may also register as, alive or dead. */
+  registersAs?: { roleTeams: RoleTeam[]; alignment: EnginePlayer['alignment'] }
   passiveMalfunctionPolicy?: 'suppressed_passive'
   abilityUsage?: AbilityUsagePolicy[]
   shouldQueueNightAction?: (ctx: EngineRoleContext) => boolean
