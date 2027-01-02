@@ -534,6 +534,17 @@ export function getAvailableNightFollowUps(
 // WIN CONDITION COLLECTION
 // ============================================================================
 
+/** Whether something in play stops good from winning, whatever else is true. */
+export function isGoodWinBlocked(state: GameState): boolean {
+  return state.players.some(
+    (player) =>
+      !isMalfunctioning(player) &&
+      player.effects.some((effect) =>
+        getEffect(effect.type)?.blocksGoodWin?.(player, state),
+      ),
+  )
+}
+
 /**
  * Collect and check all dynamic win conditions from active effects and roles.
  */
@@ -542,6 +553,8 @@ export function checkDynamicWinConditions(
   game: Game,
   triggers: WinConditionTrigger[],
 ): 'townsfolk' | 'demon' | null {
+  const goodCanWin = !isGoodWinBlocked(state)
+
   // Check effect-based win conditions
   // Skip win conditions from malfunctioning players (e.g., poisoned Saint's
   // martyrdom doesn't trigger evil winning)
@@ -555,7 +568,7 @@ export function checkDynamicWinConditions(
       for (const wc of effectDef.winConditions) {
         if (triggers.includes(wc.trigger)) {
           const result = wc.check(state, game)
-          if (result) return result
+          if (result === 'demon' || (result && goodCanWin)) return result
         }
       }
     }
@@ -573,7 +586,7 @@ export function checkDynamicWinConditions(
     for (const wc of role.winConditions) {
       if (triggers.includes(wc.trigger)) {
         const result = wc.check(state, game)
-        if (result) return result
+        if (result === 'demon' || (result && goodCanWin)) return result
       }
     }
   }
