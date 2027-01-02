@@ -1,28 +1,59 @@
-import { createInformationIntent } from '../../intents'
+import {
+  arbitraryBoundedNumberPolicy,
+  createInformationFlow,
+  playerMalfunctionPolicy,
+} from './constrainedStorytellerInfo'
 import { countClosestMinionDistance } from '../../roleHelpers'
+import type { EngineState } from '../../state'
 import type {
   EngineRoleDefinition,
   EngineRoleEntryTrigger,
   EngineRolePhaseTrigger,
 } from '../types'
 
-function createClockmakerInformationPacket(
+function createClockmakerResult(
+  state: EngineState,
   playerId: string,
   summary: string,
-  distance: number,
 ) {
-  return createInformationIntent({
-    audience: 'player',
+  const distance = countClosestMinionDistance(state)
+
+  return createInformationFlow<number>({
+    id: `clockmaker:${playerId}:${summary}`,
     playerId,
-    title: 'Clockmaker',
-    summary,
-    fragments: [
-      { kind: 'text', text: 'The closest Demon and Minion are ' },
-      { kind: 'number', value: distance },
-      { kind: 'text', text: ' seats apart.' },
-    ],
-    sourcePlayerId: playerId,
     sourceRoleId: 'clockmaker',
+    truthful: () => ({
+      truth: distance,
+      packet: {
+        title: 'Clockmaker',
+        summary,
+        fragments: [
+          { kind: 'text', text: 'The closest Demon and Minion are ' },
+          { kind: 'number', value: distance },
+          { kind: 'text', text: ' seats apart.' },
+        ],
+      },
+    }),
+    malfunctionPolicy: playerMalfunctionPolicy(
+      state,
+      playerId,
+      arbitraryBoundedNumberPolicy({
+        promptTitle: 'Choose Clockmaker result',
+        promptMessage:
+          'This ability is malfunctioning. Choose how many seats apart to show.',
+        min: 1,
+        max: Math.floor(state.players.length / 2),
+        packet: {
+          title: 'Clockmaker',
+          summary,
+          fragments: [
+            { kind: 'text', text: 'The closest Demon and Minion are ' },
+            { kind: 'selected_number' },
+            { kind: 'text', text: ' seats apart.' },
+          ],
+        },
+      }),
+    ),
   })
 }
 
@@ -37,6 +68,7 @@ export const clockmakerRole: EngineRoleDefinition = {
       cadence: 'once_per_game',
       consumeWhen: 'on_attempt',
       allowedWhile: 'alive_only',
+      malfunctionPolicy: 'storyteller_arbitrary_info',
     },
   ],
   performAbility: ({ state, player }, action) => {
@@ -44,12 +76,10 @@ export const clockmakerRole: EngineRoleDefinition = {
       return state
     }
 
-    const distance = countClosestMinionDistance(state)
-
-    return createClockmakerInformationPacket(
+    return createClockmakerResult(
+      state,
       player.id,
       'This is the shortest seated distance between any Demon and any Minion.',
-      distance,
     )
   },
   getPhaseTriggers: ({ player }): EngineRolePhaseTrigger[] => [
@@ -57,12 +87,10 @@ export const clockmakerRole: EngineRoleDefinition = {
       id: `${player.id}:clockmaker-first-night`,
       phases: ['first_night'],
       handle: ({ state, player: currentPlayer }) => {
-        const distance = countClosestMinionDistance(state)
-
-        return createClockmakerInformationPacket(
+        return createClockmakerResult(
+          state,
           currentPlayer.id,
           'First night Clockmaker setup: this is the shortest seated distance between any Demon and any Minion.',
-          distance,
         )
       },
     },
@@ -75,12 +103,10 @@ export const clockmakerRole: EngineRoleDefinition = {
         occurrence.engineEvent.newRoleId === 'clockmaker' &&
         occurrence.engineEvent.previousRoleId !== 'clockmaker',
       handle: ({ state, player: currentPlayer }) => {
-        const distance = countClosestMinionDistance(state)
-
-        return createClockmakerInformationPacket(
+        return createClockmakerResult(
+          state,
           currentPlayer.id,
           'You just became the Clockmaker. This is the shortest seated distance between any Demon and any Minion.',
-          distance,
         )
       },
     },
