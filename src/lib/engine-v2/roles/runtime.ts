@@ -55,13 +55,13 @@ export function isPlayerMalfunctioning(state: EngineState, playerId: string): bo
 }
 
 function canResolveUnderMalfunction(
-  policy: AbilityUsagePolicy | undefined,
+  policy: AbilityUsagePolicy,
 ): boolean {
-  if (!policy) {
-    return false
-  }
-
-  return policy.allowWhenMalfunctioning === true || !!policy.malfunctionPolicy
+  return (
+    policy.allowWhenMalfunctioning === true ||
+    (policy.malfunctionPolicy !== undefined &&
+      policy.malfunctionPolicy !== 'fail_closed')
+  )
 }
 
 export function getAliveNeighbors(
@@ -166,10 +166,6 @@ export function canUseAbility(
     return false
   }
 
-  if (isPlayerMalfunctioning(state, playerId) && !canResolveUnderMalfunction(policy)) {
-    return false
-  }
-
   const allowedWhile = resolveAllowedWhile(state, playerId, policy)
   const isAlive = isPlayerTrulyAlive(player)
 
@@ -267,7 +263,8 @@ export function applyRoleAbility(
   }
 
   if (
-    policy?.malfunctionPolicy === 'fail_closed' &&
+    policy &&
+    !canResolveUnderMalfunction(policy) &&
     isPlayerMalfunctioning(stateForExecution, playerId)
   ) {
     return stateForExecution
