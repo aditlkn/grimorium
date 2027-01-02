@@ -1,10 +1,13 @@
 import { registerTriggerAction } from '../../triggers'
 import { createLethalIntent } from '../../intents'
+import { countsAsAliveForWin } from '../../state'
 import type { EngineRoleDefinition } from '../types'
 
 export const witchRole: EngineRoleDefinition = {
   id: 'witch',
   roleTeam: 'minion',
+  losesAbility: ({ state }) =>
+    state.players.filter(countsAsAliveForWin).length <= 3,
   abilityUsage: [
     {
       abilityId: 'curse',
@@ -26,6 +29,7 @@ export const witchRole: EngineRoleDefinition = {
         trigger: 'nomination_started',
         playerId: action.targetPlayerId,
       },
+      requiresAbility: { playerId: player.id, roleId: 'witch' },
       consumeWhen: 'on_fire',
       expiresAt: {
         mode: 'phase',

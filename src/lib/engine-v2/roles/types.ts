@@ -120,6 +120,8 @@ export type EngineRoleDefinition = {
   roleTeam?: RoleTeam
   passiveMalfunctionPolicy?: 'suppressed_passive'
   abilityUsage?: AbilityUsagePolicy[]
+  /** For a character whose own text says when their ability ends. */
+  losesAbility?: (ctx: EngineRoleContext) => boolean
   shouldQueueNightAction?: (ctx: EngineRoleContext) => boolean
   getDynamicAbilityOverrides?: (ctx: EngineRoleContext) => AbilityOverride[]
   getDynamicStatusEffects?: (ctx: EngineRoleContext) => TimedStatusEffect[]
