@@ -7,6 +7,7 @@ import { chefRole } from './definition/chef'
 import { dreamerRole } from './definition/dreamer'
 import { evilTwinRole } from './definition/evilTwin'
 import { empathRole } from './definition/empath'
+import { fangGuRole } from './definition/fangGu'
 import { foolRole } from './definition/fool'
 import { flowergirlRole } from './definition/flowergirl'
 import { fortuneTellerRole } from './definition/fortuneTeller'
@@ -45,6 +46,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [dreamerRole.id]: dreamerRole,
   [evilTwinRole.id]: evilTwinRole,
   [empathRole.id]: empathRole,
+  [fangGuRole.id]: fangGuRole,
   [foolRole.id]: foolRole,
   [flowergirlRole.id]: flowergirlRole,
   [fortuneTellerRole.id]: fortuneTellerRole,
