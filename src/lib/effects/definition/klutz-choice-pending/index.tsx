@@ -32,7 +32,7 @@ function KlutzResolution({
         onComplete({
           entries: [
             {
-              type: 'execution',
+              type: 'effect_removed',
               message: [
                 { type: 'text', content: 'Klutz chose ' },
                 { type: 'player', playerId: targetId },
@@ -42,6 +42,7 @@ function KlutzResolution({
               ],
               data: {
                 playerId,
+                effectType: 'klutz_choice_pending',
                 targetId,
                 klutzTriggered: true,
                 targetWasEvil: evilWins,
