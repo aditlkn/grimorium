@@ -13,6 +13,7 @@ import { Button, Icon } from '../../../../../components/atoms'
 import { ScreenFooter } from '../../../../../components/layouts/ScreenFooter'
 import { PlayerFacingScreen } from '../../../../../components/layouts/PlayerFacingScreen'
 import { GOOD_ROLE_IDS } from '../helpers'
+import { onlyIfAbilityWorks } from '../../../runtime-helpers'
 import { buildTransformationStateChanges } from '../../../../transformations'
 import {
   TransformationQueuePolicy,
@@ -38,7 +39,15 @@ const definition: RoleDefinition = {
   beforeFirstNightEvilInfo: true,
   nightOrder: 20,
   chaos: 70,
-  shouldWake: (_game, player) => isAlive(player),
+  // Choosing while drunk or poisoned uses up the ability.
+  shouldWake: (game, player) =>
+    isAlive(player) &&
+    !game.history.some(
+      ({ data }) =>
+        data.playerId === player.id &&
+        data.action === 'philosopher_choice' &&
+        data.malfunctioned === true,
+    ),
 
   RoleReveal: DefaultRoleReveal,
 
@@ -82,7 +91,7 @@ const definition: RoleDefinition = {
         ],
       })
 
-      onComplete({
+      onComplete(onlyIfAbilityWorks(player, {
         entries: [
           {
             type: 'night_action',
@@ -124,7 +133,7 @@ const definition: RoleDefinition = {
             : {}),
         },
         removeEffects: transformation.removeEffects,
-      })
+      }))
     }
 
     return (
