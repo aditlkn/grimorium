@@ -99,6 +99,8 @@ export type EngineRoleTrigger = {
   event: EngineRoleTriggerOccurrence['name']
   scope: EngineRoleTriggerScope
   malfunctionPolicy?: MalfunctionPolicy
+  /** Leave out for something that also happens to dead players. */
+  allowedWhile?: 'alive_only'
   when?: (ctx: EngineRoleContext, occurrence: EngineRoleTriggerOccurrence) => boolean
   handleMalfunction?: (
     ctx: EngineRoleContext,
