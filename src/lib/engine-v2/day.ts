@@ -1,5 +1,10 @@
 import { runLethalIntent } from './runLethalIntent'
-import { cloneEngineState, getPlayer, type EngineState } from './state'
+import {
+  appearsDeadToTown,
+  cloneEngineState,
+  getPlayer,
+  type EngineState,
+} from './state'
 import { recordTriggerEvent } from './scheduler'
 import { getEngineRoleDefinition } from './roles/registry'
 import type {
@@ -58,10 +63,11 @@ function updateNomination(
 function buildBlockState(
   previousBlock: DayBlockState,
   nomination: DayNominationRecord,
+  votesNeeded: number,
 ): DayBlockState {
   const totalVotes = nomination.votes.length + nomination.ghostVotes.length
 
-  if (totalVotes <= 0) {
+  if (totalVotes < votesNeeded) {
     return previousBlock
   }
 
@@ -88,6 +94,12 @@ function buildBlockState(
   }
 
   return previousBlock
+}
+
+/** At least half of the players the town sees as alive. */
+function getVotesNeeded({ players }: EngineState): number {
+  const living = players.filter((player) => !appearsDeadToTown(player))
+  return Math.max(1, Math.ceil(living.length / 2))
 }
 
 function toExecutionState(
@@ -321,7 +333,11 @@ export function closeVote(
       ...nextState.day,
       votingOpen: false,
       currentNominationId: null,
-      block: buildBlockState(nextState.day.block, closedNomination),
+      block: buildBlockState(
+        nextState.day.block,
+        closedNomination,
+        getVotesNeeded(nextState),
+      ),
     },
   }
 
