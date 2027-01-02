@@ -225,7 +225,7 @@ export const vigormortisRole: EngineRoleDefinition = {
     const result = runLethalIntent(
       state,
       createLethalIntent({
-        kind: 'kill',
+        kind: 'attack',
         sourcePlayerId: player.id,
         targetPlayerId: action.targetPlayerId,
         cause: 'demon_attack',

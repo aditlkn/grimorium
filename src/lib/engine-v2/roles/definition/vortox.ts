@@ -55,7 +55,7 @@ export const vortoxRole: EngineRoleDefinition = {
       id: `vortox:${player.id}:${target.id}:${state.events.length}`,
       kind: 'lethal',
       intent: createLethalIntent({
-        kind: 'kill',
+        kind: 'attack',
         sourcePlayerId: player.id,
         targetPlayerId: target.id,
         cause: 'demon_attack',
