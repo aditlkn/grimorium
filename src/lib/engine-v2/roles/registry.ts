@@ -29,6 +29,7 @@ import { snakeCharmerRole } from './definition/snakeCharmer'
 import { sweetheartRole } from './definition/sweetheart'
 import { teaLadyRole } from './definition/teaLady'
 import { townCrierRole } from './definition/townCrier'
+import { spyRole } from './definition/spy'
 import { undertakerRole } from './definition/undertaker'
 import { vigormortisRole } from './definition/vigormortis'
 import { virginRole } from './definition/virgin'
@@ -68,6 +69,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [sweetheartRole.id]: sweetheartRole,
   [teaLadyRole.id]: teaLadyRole,
   [townCrierRole.id]: townCrierRole,
+  [spyRole.id]: spyRole,
   [undertakerRole.id]: undertakerRole,
   [vigormortisRole.id]: vigormortisRole,
   [virginRole.id]: virginRole,

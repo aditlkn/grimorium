@@ -1,4 +1,6 @@
 import { resolveSpecialExecution } from '../../day'
+import { createBooleanSelectionChoiceIntent } from '../../intents'
+import { mayRegisterAsTeam } from '../../registration'
 import { getResolvedRoleTeam } from '../../roleHelpers'
 import { getPlayer, setPlayerNote } from '../../state'
 import type { EngineRoleDefinition } from '../types'
@@ -46,16 +48,38 @@ export const virginRole: EngineRoleDefinition = {
         }
 
         let nextState = setPlayerNote(state, player.id, VIRGIN_SPENT_NOTE_KEY, true)
-        if (getResolvedRoleTeam(nominator.roleId) !== 'townsfolk') {
-          return nextState
-        }
-
-        return resolveSpecialExecution(nextState, {
+        const execution = {
           executedPlayerId: nominator.id,
           nominationId,
           sourcePlayerId: player.id,
           reason: 'Virgin triggered: a Townsfolk nominated the Virgin.',
-        })
+        }
+        if (getResolvedRoleTeam(nominator.roleId) === 'townsfolk') {
+          return resolveSpecialExecution(nextState, execution)
+        }
+        if (!mayRegisterAsTeam(state, nominator, 'townsfolk')) {
+          return nextState
+        }
+
+        return {
+          baseState: nextState,
+          intents: [
+            createBooleanSelectionChoiceIntent({
+              id: `virgin:${player.id}:${nominator.id}:registers`,
+              resolutionMode: 'choice_required',
+              title: 'Does the Virgin’s ability work?',
+              message: `${nominator.name} nominated the Virgin and may register as a Townsfolk. If they do, they are executed now.`,
+              sourcePlayerId: player.id,
+              sourceRoleId: player.roleId,
+              candidatePlayerIds: ['true', 'false'],
+              candidateLabels: {
+                true: `Execute ${nominator.name}`,
+                false: 'Nothing happens',
+              },
+              onResolve: [{ kind: 'resolve_special_execution', ...execution }],
+            }),
+          ],
+        }
       },
     },
   ],
