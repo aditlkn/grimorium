@@ -81,7 +81,7 @@ export const evilTwinRole: EngineRoleDefinition = {
       id: `${player.id}:evil-twin-execution-outcome`,
       event: 'onPlayerExecuted',
       scope: { subject: 'any' },
-      when: ({ player: currentPlayer }, occurrence) => {
+      when: ({ state, player: currentPlayer }, occurrence) => {
         if (occurrence.subject.kind !== 'player') {
           return false
         }
@@ -89,8 +89,8 @@ export const evilTwinRole: EngineRoleDefinition = {
         const counterpartId = currentPlayer.notes?.[COUNTERPART_NOTE_KEY]
         return (
           typeof counterpartId === 'string' &&
-          (occurrence.subject.playerId === currentPlayer.id ||
-            occurrence.subject.playerId === counterpartId)
+          occurrence.subject.playerId === counterpartId &&
+          getPlayer(state, counterpartId)?.alignment === 'good'
         )
       },
       handle: ({ state, player: currentPlayer }, occurrence) => {
@@ -98,22 +98,13 @@ export const evilTwinRole: EngineRoleDefinition = {
         const executedPlayerId =
           occurrence.subject.kind === 'player' ? occurrence.subject.playerId : null
         const executedPlayer = executedPlayerId ? getPlayer(state, executedPlayerId) : null
-        const executedIsEvilTwin = executedPlayerId === currentPlayer.id
 
         return createGameOutcomeProposalIntent({
-          title:
-            executedIsEvilTwin
-              ? 'Evil Twin executed'
-              : 'Good Twin executed',
+          title: 'Good Twin executed',
           message:
-            executedIsEvilTwin
-              ? 'The Evil Twin was executed. End the game for good, or continue anyway?'
-              : 'The Good Twin was executed. End the game for evil, or continue anyway?',
-          winner: executedIsEvilTwin ? 'townsfolk' : 'demon',
-          reason:
-            executedIsEvilTwin
-              ? `Evil Twin ${currentPlayer.name} was executed.`
-              : `Good Twin ${executedPlayer?.name ?? counterpartId} was executed.`,
+            'The Good Twin was executed. End the game for evil, or continue anyway?',
+          winner: 'demon',
+          reason: `Good Twin ${executedPlayer?.name ?? counterpartId} was executed.`,
           sourcePlayerId: currentPlayer.id,
           sourceRoleId: currentPlayer.roleId,
         })
