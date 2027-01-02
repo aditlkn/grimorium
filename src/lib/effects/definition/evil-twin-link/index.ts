@@ -22,7 +22,7 @@ const evilTwinWinCondition: WinConditionCheck = {
     )
     if (!twinEffect) return null
 
-    return twinEffect.data?.isEvilTwin === true ? 'townsfolk' : 'demon'
+    return twinEffect.data?.isEvilTwin === true ? null : 'demon'
   },
 }
 

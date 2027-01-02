@@ -13,7 +13,7 @@ beforeEach(() => resetPlayerCounter())
 describe('EvilTwinLink effect', () => {
   const winCondition = definition.winConditions![0]
 
-  it('gives good the win when the evil twin is executed', () => {
+  it('does not end the game when the evil twin is executed', () => {
     const evilTwin = addEffectTo(
       makePlayer({ id: 'evil', roleId: 'evil_twin' }),
       'evil_twin_link',
@@ -31,7 +31,7 @@ describe('EvilTwinLink effect', () => {
     })
     const game = makeGameWithHistory([{ type: 'execution', data: { playerId: 'evil' } }], state)
 
-    expect(winCondition.check(state, game)).toBe('townsfolk')
+    expect(winCondition.check(state, game)).toBeNull()
   })
 
   it('gives evil the win when the good twin is executed', () => {
