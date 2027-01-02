@@ -37,6 +37,8 @@ export type EnginePlayer = {
   name: string
   roleId: string
   alignment: Alignment
+  /** Another character's ability, held for as long as they are `heldAs`. */
+  gainedAbility?: { roleId: string; heldAs: string }
   life: PlayerLifeState
   notes?: Record<string, unknown>
 }
@@ -371,6 +373,12 @@ export type DayIntent =
 export type TransformationIntent =
   | {
       id: string
+      kind: 'gain_ability'
+      playerId: string
+      roleId: string
+    }
+  | {
+      id: string
       kind: 'change_role'
       playerId: string
       newRoleId: string
@@ -603,6 +611,11 @@ export type ResolutionBundle = {
 }
 
 export type EngineEvent =
+  | {
+      type: 'ability_gained'
+      playerId: string
+      roleId: string
+    }
   | {
       type: 'intent_created'
       intent: LethalIntent
