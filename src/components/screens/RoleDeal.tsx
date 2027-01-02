@@ -1,10 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { getRole } from '../../lib/roles'
+import { useEffect, useState } from 'react'
 import { RoleId } from '../../lib/roles/types'
-import { getRoleTeamId } from '../../lib/identity'
-import { getTeam } from '../../lib/teams'
 import { useI18n, interpolate } from '../../lib/i18n'
-import { getDealtRoleIds } from '../../lib/scripts/drunk'
+import { dealRoles } from '../../lib/dealRoles'
 import {
   Button,
   Dialog,
@@ -15,12 +12,12 @@ import {
   DialogTitle,
   Icon,
 } from '../atoms'
-import { RoleCard, TeamBackground } from '../items'
-import { OpeningCard, SpinningCard } from '../items/CardDraw'
+import { SpinningCard } from '../items/CardDraw'
+import { CardChoice } from '../items/CardChoice'
+import { RoleReveal } from '../items/RoleReveal'
 import { ScreenFooter } from '../layouts/ScreenFooter'
 import { SetupHeader } from '../layouts/SetupHeader'
 import { findSameName } from '../../lib/playerNames'
-import { cn } from '../../lib/utils'
 
 export type PreparedRoleAssignment = {
   slotId: string
@@ -38,32 +35,17 @@ type Props = {
   onBack: () => void
 }
 
-function shuffle<T>(items: T[]): T[] {
-  const next = [...items]
-  for (let i = next.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[next[i], next[j]] = [next[j], next[i]]
-  }
-  return next
-}
-
 function buildPreparedAssignments(
   selectedRoles: string[],
 ): PreparedRoleAssignment[] {
-  const shuffledRoles = shuffle(getDealtRoleIds(selectedRoles))
-
-  const assignments: PreparedRoleAssignment[] = shuffledRoles.map(
-    (roleId, index) => ({
-      slotId: `slot-${index + 1}`,
-      roleId,
-      playerName: '',
-      locked: false,
-      revealOrder: null,
-      isDrunk: false,
-    }),
-  )
-
-  return assignments
+  return dealRoles(selectedRoles).map((roleId, index) => ({
+    slotId: `slot-${index + 1}`,
+    roleId,
+    playerName: '',
+    locked: false,
+    revealOrder: null,
+    isDrunk: false,
+  }))
 }
 
 function getAssignmentsInSeatingOrder(
@@ -81,47 +63,6 @@ type DealPhase =
   | { type: 'name' }
   | { type: 'choose' }
   | { type: 'reveal'; slotId: string }
-
-const CARD_WIDTH = 280
-const MAX_CARD_ZOOM = 1.15
-
-/**
- * Sizes the role card so it fills a phone but still fits on one screen with
- * the text above and the button below, however long the role's text is.
- */
-function useFitCard(slotId: string | null) {
-  const ref = useRef<HTMLDivElement>(null)
-
-  useLayoutEffect(() => {
-    const fit = () => {
-      const card = ref.current
-      const screen = card?.closest('.min-h-app')
-      const above = card?.previousElementSibling
-      const below = card?.nextElementSibling
-      if (!card || !screen || !above || !below) return
-
-      card.style.zoom = '1'
-      const cardHeight = card.getBoundingClientRect().height
-      const rest =
-        below.getBoundingClientRect().bottom -
-        above.getBoundingClientRect().top -
-        cardHeight
-      const room = screen.clientHeight - rest - 32
-      const zoom = Math.min(
-        window.innerWidth >= 640 ? 1 : MAX_CARD_ZOOM,
-        (screen.clientWidth - 32) / CARD_WIDTH,
-        room / cardHeight,
-      )
-      card.style.zoom = String(Math.max(0.7, zoom))
-    }
-
-    fit()
-    window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
-  }, [slotId])
-
-  return ref
-}
 
 export function RoleDeal({
   playerCount,
@@ -146,7 +87,6 @@ export function RoleDeal({
   ).length
   const allLocked = lockedCount === assignments.length
   const seatedAssignments = getAssignmentsInSeatingOrder(assignments)
-  const fitRef = useFitCard(phase.type === 'reveal' ? phase.slotId : null)
   const playerName = nameDraft.trim()
   const sameName = findSameName(
     playerName,
@@ -187,46 +127,14 @@ export function RoleDeal({
 
   if (phase.type === 'reveal') {
     const assignment = assignments.find((item) => item.slotId === phase.slotId)
-    const teamId =
-      getRoleTeamId(getRole(assignment?.roleId ?? '')) ?? 'townsfolk'
-    const isEvil = getTeam(teamId).isEvil
-
     return (
-      <TeamBackground teamId={teamId}>
-        <p
-          className={cn(
-            'card-draw-after text-center text-sm uppercase tracking-widest font-semibold mb-4 [@media(max-height:600px)]:mb-2',
-            isEvil ? 'text-red-300/80' : 'text-parchment-300/80',
-          )}
-        >
-          {t.common.youAreThe}
-        </p>
-        <div ref={fitRef} className='w-full'>
-          {assignment && (
-            <OpeningCard teamId={teamId}>
-              <RoleCard roleId={assignment.roleId} />
-            </OpeningCard>
-          )}
-        </div>
-        <Button
-          onClick={handleHideRole}
-          variant={isEvil ? 'evil' : 'gold'}
-          fullWidth
-          className='card-draw-after relative z-10 mt-6 [@media(max-height:600px)]:mt-3 max-w-sm px-3'
-        >
-          {t.newGame.hideMyRole}
-        </Button>
-      </TeamBackground>
+      assignment && (
+        <RoleReveal roleId={assignment.roleId} onHide={handleHideRole} />
+      )
     )
   }
 
   if (phase.type === 'choose') {
-    // Every card stays on one screen, including on short, wide phones.
-    const columns =
-      playerCount > 9
-        ? 'grid-cols-4 [@media(max-height:600px)_and_(min-width:340px)]:grid-cols-5'
-        : 'grid-cols-3 [@media(max-height:600px)_and_(min-width:340px)]:grid-cols-4'
-
     return (
       <div className='min-h-app bg-gradient-to-b from-grimoire-purple via-grimoire-dark to-grimoire-darker flex flex-col'>
         <SetupHeader
@@ -234,52 +142,16 @@ export function RoleDeal({
           step={3}
           onBack={() => !drawn && setPhase({ type: 'name' })}
         />
-        <div className='flex-1 w-full max-w-sm mx-auto px-4 py-4 [@media(max-height:600px)]:py-2.5'>
-          <h2 className='text-center font-tarot text-lg [@media(max-height:600px)]:text-base text-parchment-100 break-words'>
-            {interpolate(t.newGame.chooseCardTitle, { name: playerName })}
-          </h2>
-          <p className='text-center text-xs text-parchment-400 mt-1 mb-4 [@media(max-height:600px)]:mb-2.5'>
-            {t.newGame.chooseCardHelp}
-          </p>
-          <div className={cn('grid gap-2.5', columns)}>
-            {assignments.map((assignment, index) => {
-              const isTaken = assignment.locked
-
-              return (
-                <button
-                  key={assignment.slotId}
-                  type='button'
-                  onClick={(event) =>
-                    handleChooseCard(
-                      assignment.slotId,
-                      index + 1,
-                      event.currentTarget.getBoundingClientRect(),
-                    )
-                  }
-                  disabled={assignment.locked}
-                  aria-label={interpolate(t.newGame.cardNumber, {
-                    number: index + 1,
-                  })}
-                  className={cn(
-                    'relative aspect-[5/7] [@media(max-height:600px)]:aspect-[4/5] rounded-xl border flex items-center justify-center font-tarot text-2xl touch-manipulation',
-                    'transition-transform',
-                    isTaken
-                      ? 'border-dashed border-white/10 text-parchment-500/30'
-                      : 'border-mystic-gold/50 bg-gradient-to-br from-grimoire-purple to-grimoire-dark text-mystic-gold shadow-lg active:scale-95',
-                  )}
-                >
-                  {!isTaken && (
-                    <span
-                      aria-hidden='true'
-                      className='absolute inset-1.5 rounded-lg border border-mystic-gold/20'
-                    />
-                  )}
-                  {index + 1}
-                </button>
-              )
-            })}
-          </div>
-        </div>
+        <CardChoice
+          playerName={playerName}
+          cardCount={playerCount}
+          takenCards={assignments.flatMap((item, index) =>
+            item.locked ? [index + 1] : [],
+          )}
+          onChoose={(number, from) =>
+            handleChooseCard(assignments[number - 1].slotId, number, from)
+          }
+        />
         {drawn && (
           <SpinningCard
             number={drawn.number}

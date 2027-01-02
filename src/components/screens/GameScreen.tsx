@@ -80,6 +80,9 @@ import {
   hasNightBegun,
   needsDrunkAssigned,
 } from '../../lib/firstNightSetup'
+import { RoomSheet } from '../room/RoomSheet'
+import { useGameRoom } from '../../hooks/useGameRoom'
+import { useWakeLock } from '../../hooks/useWakeLock'
 import { DawnScreen } from './DawnScreen'
 import { DeathRevealScreen, DeathRevealEntry } from './DeathRevealScreen'
 import { NightActionReplayScreen } from './NightActionReplayScreen'
@@ -177,6 +180,14 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
     }),
     [game],
   )
+
+  const [showPhones, setShowPhones] = useState(false)
+  // Looking something up doesn't change where the game is.
+  const gameRoom = useGameRoom(
+    game,
+    'returnTo' in screen ? screen.returnTo : screen,
+  )
+  useWakeLock(!!gameRoom)
 
   const state = getCurrentState(game)
   const libraryRoleIds = useMemo(
@@ -1364,6 +1375,7 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
             state={state}
             onMainMenu={onMainMenu}
             onShowHistory={() => setShowHistory(true)}
+            onShowPhones={gameRoom ? () => setShowPhones(true) : undefined}
           />
         )
 
@@ -1423,6 +1435,7 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
             onTakeNotes={() => setShowNotes(true)}
             onShowHistory={() => setShowHistory(true)}
             onRevealAlignment={() => setShowAlignmentReveal(true)}
+            onShowPhones={gameRoom ? () => setShowPhones(true) : undefined}
             onResolveMadness={
               madnessResolutionEntries.length > 0
                 ? () => handleOpenMadnessList()
@@ -1430,6 +1443,14 @@ export function GameScreen({ initialGame, onMainMenu }: Props) {
             }
           />
         </div>
+      )}
+
+      {gameRoom && showPhones && (
+        <RoomSheet
+          link={gameRoom}
+          game={game}
+          onClose={() => setShowPhones(false)}
+        />
       )}
 
       {showAlignmentReveal && (

@@ -16,6 +16,7 @@ type Props = {
   onShowHistory: () => void
   onRevealAlignment: () => void
   onResolveMadness?: () => void
+  onShowPhones?: () => void
 }
 
 function MenuAction({ action }: { action: Action }) {
@@ -41,6 +42,7 @@ export function StorytellerFabMenu({
   onShowHistory,
   onRevealAlignment,
   onResolveMadness,
+  onShowPhones,
 }: Props) {
   const { t } = useI18n()
 
@@ -81,6 +83,16 @@ export function StorytellerFabMenu({
       label: t.game.revealAlignment,
       onSelect: onRevealAlignment,
     },
+    ...(onShowPhones
+      ? [
+          {
+            id: 'phones',
+            icon: 'smartphone' as const,
+            label: t.room.playerPhones,
+            onSelect: onShowPhones,
+          },
+        ]
+      : []),
   ]
 
   const visibleActions = onResolveMadness

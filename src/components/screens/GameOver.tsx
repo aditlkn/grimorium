@@ -17,6 +17,7 @@ type Props = {
   state: GameState
   onMainMenu: () => void
   onShowHistory: () => void
+  onShowPhones?: () => void
 }
 
 function getWinReasonText(
@@ -43,7 +44,13 @@ function getWinReasonText(
   }
 }
 
-export function GameOver({ game, state, onMainMenu, onShowHistory }: Props) {
+export function GameOver({
+  game,
+  state,
+  onMainMenu,
+  onShowHistory,
+  onShowPhones,
+}: Props) {
   const { t, language } = useI18n()
   const winner = state.winner
   const isGoodWin = winner === 'townsfolk'
@@ -206,6 +213,12 @@ export function GameOver({ game, state, onMainMenu, onShowHistory }: Props) {
 
       {/* Footer */}
       <div className='px-4 pb-8 max-w-lg mx-auto w-full space-y-3'>
+        {onShowPhones && (
+          <Button onClick={onShowPhones} fullWidth size='lg' variant='gold'>
+            <Icon name='eye' size='md' className='mr-2' />
+            {t.room.revealGrimoire}
+          </Button>
+        )}
         <Button
           onClick={onShowHistory}
           fullWidth

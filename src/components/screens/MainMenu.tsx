@@ -150,6 +150,9 @@ type Props = {
   onNewGame: () => void
   onContinue: (gameId: string) => void
   onLoadGame: (gameId: string) => void
+  onJoinGame?: () => void
+  /** Set while a room is open and its game hasn't started. */
+  onResumeRoom?: () => void
   onRolesLibrary: () => void
   onScriptLibrary: () => void
   onHowToPlay: () => void
@@ -179,6 +182,8 @@ export function MainMenu({
   onNewGame,
   onContinue,
   onLoadGame,
+  onJoinGame,
+  onResumeRoom,
   onRolesLibrary,
   onScriptLibrary,
   onHowToPlay,
@@ -481,6 +486,45 @@ export function MainMenu({
                     </div>
                   </button>
                 </div>
+
+                {[
+                  {
+                    title: t.room.menuResume,
+                    help: t.room.roomTitle,
+                    onClick: onResumeRoom,
+                  },
+                  {
+                    title: t.room.menuJoin,
+                    help: t.room.menuJoinHelp,
+                    onClick: onJoinGame,
+                  },
+                ].map(
+                  ({ title, help, onClick }) =>
+                    onClick && (
+                      <button
+                        key={title}
+                        onClick={onClick}
+                        className='grimoire-menu-reveal w-full p-5 rounded-xl bg-white/5 border border-mystic-gold/20 flex items-center justify-between text-left'
+                        style={
+                          { '--reveal-delay': '200ms' } as React.CSSProperties
+                        }
+                      >
+                        <span>
+                          <span className='block font-tarot text-lg text-parchment-100 tracking-wider uppercase'>
+                            {title}
+                          </span>
+                          <span className='block text-sm text-parchment-400 mt-1'>
+                            {help}
+                          </span>
+                        </span>
+                        <Icon
+                          name='users'
+                          size='lg'
+                          className='text-mystic-gold'
+                        />
+                      </button>
+                    ),
+                )}
               </div>
 
               {/* Footer links */}

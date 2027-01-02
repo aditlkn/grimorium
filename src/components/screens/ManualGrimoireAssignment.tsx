@@ -33,15 +33,20 @@ type SeatAssignment = {
 type Props = {
   playerCount: number
   selectedRoles: string[]
+  /** Players who are already seated, in order. Their names can't be changed. */
+  names?: string[]
   onComplete: (assignments: PreparedRoleAssignment[]) => void
   onBack: () => void
 }
 
-function buildSeatAssignments(playerCount: number): SeatAssignment[] {
+function buildSeatAssignments(
+  playerCount: number,
+  names: string[] = [],
+): SeatAssignment[] {
   return Array.from({ length: playerCount }, (_, index) => ({
     slotId: `seat-${index + 1}`,
     seatNumber: index + 1,
-    playerName: '',
+    playerName: names[index] ?? '',
     roleId: null,
   }))
 }
@@ -49,12 +54,13 @@ function buildSeatAssignments(playerCount: number): SeatAssignment[] {
 export function ManualGrimoireAssignment({
   playerCount,
   selectedRoles,
+  names,
   onComplete,
   onBack,
 }: Props) {
   const { t, language } = useI18n()
   const [seats, setSeats] = useState<SeatAssignment[]>(() =>
-    buildSeatAssignments(playerCount),
+    buildSeatAssignments(playerCount, names),
   )
   const [selectedSeatId, setSelectedSeatId] = useState<string>('seat-1')
   const [isSeatSheetOpen, setIsSeatSheetOpen] = useState(false)
@@ -181,7 +187,7 @@ export function ManualGrimoireAssignment({
         <div className='flex-1 px-4 py-4 max-w-lg mx-auto w-full overflow-y-auto space-y-4'>
           <div className='rounded-xl border border-mystic-gold/20 bg-mystic-gold/5 p-4'>
             <p className='text-sm text-parchment-300 leading-relaxed'>
-              {t.newGame.grimoireAssignmentHelp}
+              {names ? t.room.assignHelp : t.newGame.grimoireAssignmentHelp}
             </p>
           </div>
 
@@ -298,7 +304,7 @@ export function ManualGrimoireAssignment({
             variant='gold'
           >
             <Icon name='play' size='md' className='mr-2' />
-            {t.common.startGame}
+            {names ? t.room.dealCards : t.common.startGame}
           </Button>
         </ScreenFooter>
       </div>
@@ -308,7 +314,11 @@ export function ManualGrimoireAssignment({
           <>
             <DialogHeader>
               <DialogTitle>
-                {interpolate(t.game.grimoireSeat, { seat: selectedSeat.seatNumber })}
+                {names
+                  ? selectedSeat.playerName
+                  : interpolate(t.game.grimoireSeat, {
+                      seat: selectedSeat.seatNumber,
+                    })}
               </DialogTitle>
               <DialogDescription className='mt-2'>
                 {selectedSeat.roleId
@@ -359,27 +369,29 @@ export function ManualGrimoireAssignment({
                 </div>
               </div>
 
-              <div>
-                <label className='block text-xs uppercase tracking-[0.18em] text-parchment-500 mb-2'>
-                  {t.newGame.playerNameLabel}
-                </label>
-                <input
-                  type='text'
-                  value={selectedSeat.playerName}
-                  onChange={(event) =>
-                    updateSeat(selectedSeat.slotId, { playerName: event.target.value })
-                  }
-                  placeholder={t.newGame.playerNamePlaceholder}
-                  aria-invalid={!!getSameName(selectedSeat)}
-                  className='w-full rounded-xl border border-white/10 bg-grimoire-dark/80 px-4 py-3 text-sm text-parchment-100 placeholder:text-parchment-600 focus:outline-none focus:ring-2 focus:ring-mystic-gold/30'
-                />
-                <p role='status' className='mt-2 text-sm text-amber-300 empty:hidden break-words'>
-                  {getSameName(selectedSeat) &&
-                    interpolate(t.newGame.nameTaken, {
-                      name: getSameName(selectedSeat) ?? '',
-                    })}
-                </p>
-              </div>
+              {!names && (
+                <div>
+                  <label className='block text-xs uppercase tracking-[0.18em] text-parchment-500 mb-2'>
+                    {t.newGame.playerNameLabel}
+                  </label>
+                  <input
+                    type='text'
+                    value={selectedSeat.playerName}
+                    onChange={(event) =>
+                      updateSeat(selectedSeat.slotId, { playerName: event.target.value })
+                    }
+                    placeholder={t.newGame.playerNamePlaceholder}
+                    aria-invalid={!!getSameName(selectedSeat)}
+                    className='w-full rounded-xl border border-white/10 bg-grimoire-dark/80 px-4 py-3 text-sm text-parchment-100 placeholder:text-parchment-600 focus:outline-none focus:ring-2 focus:ring-mystic-gold/30'
+                  />
+                  <p role='status' className='mt-2 text-sm text-amber-300 empty:hidden break-words'>
+                    {getSameName(selectedSeat) &&
+                      interpolate(t.newGame.nameTaken, {
+                        name: getSameName(selectedSeat) ?? '',
+                      })}
+                  </p>
+                </div>
+              )}
 
               {drunkInPlay && canBeDrunk(selectedSeat.roleId) && (
                 <button

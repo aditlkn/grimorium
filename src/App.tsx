@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import {
   createGame,
   PlayerSetup,
@@ -30,6 +30,20 @@ import {
 } from './components/screens'
 import { LanguagePicker } from './components/atoms'
 import { useRouter } from './hooks/useRouter'
+import { HostRoomScreen } from './components/room/HostRoomScreen'
+import { PlayerRoomScreen } from './components/room/PlayerRoomScreen'
+import { RoomOpening } from './components/room/RoomOpening'
+import { SetupRoom } from './components/room/SetupRoom'
+import { SpectatorScreen } from './components/room/SpectatorScreen'
+import { dealRoles } from './lib/dealRoles'
+import { ROOMS_URL, requestRoom } from './lib/room/connection'
+import { normalizeRoomCode, type HostSeat } from './lib/room/protocol'
+import {
+  getHostRoom,
+  isRoomOpen,
+  saveHostRoom,
+  type HostRoom,
+} from './lib/room/storage'
 import { RoleId } from './lib/roles/types'
 import { getRole } from './lib/roles'
 import {
@@ -90,6 +104,23 @@ function App() {
   // New-game wizard state (lives entirely on the "/" route)
   const [newGameScreen, setNewGameScreen] = useState<NewGameScreen | null>(null)
 
+  // The storyteller's room, if players are using their own phones
+  const [hostRoom, setHostRoom] = useState(() =>
+    ROOMS_URL ? getHostRoom() : null,
+  )
+  const [isOnePhone, setIsOnePhone] = useState(false)
+  /** What covers the new-game steps: the code, or getting one. */
+  const [roomPanel, setRoomPanel] = useState<
+    'opening' | 'failed' | 'lobby' | null
+  >(null)
+  const openingId = useRef(0)
+  const setupRoom = !isOnePhone && isRoomOpen(hostRoom) ? hostRoom : null
+
+  const updateHostRoom = (room: HostRoom | null) => {
+    saveHostRoom(room)
+    setHostRoom(room)
+  }
+
   // Parse route segments once
   const segments = useMemo(() => path.split('/').filter(Boolean), [path])
 
@@ -131,11 +162,91 @@ function App() {
   // ========================================================================
 
   const handleNewGame = () => {
-    setNewGameScreen({ type: 'new_game_players' })
+    setIsOnePhone(false)
+    setRoomPanel(null)
+    // Anyone already waiting in an open room stays for this game.
+    setNewGameScreen({
+      type: 'new_game_players',
+      playerCount: isRoomOpen(hostRoom) ? hostRoom.playerCount : undefined,
+    })
   }
 
+  // The room opens as soon as the player count is known, so that people can
+  // join while the storyteller sets up the game.
   const handlePlayerCountNext = (playerCount: number) => {
     setNewGameScreen({ type: 'new_game_script', playerCount })
+    if (!ROOMS_URL || isOnePhone) return
+    if (setupRoom) {
+      updateHostRoom({ ...setupRoom, playerCount, setup: null })
+      setRoomPanel('lobby')
+    } else {
+      void handleOpenRoom(playerCount)
+    }
+  }
+
+  const handleOpenRoom = async (playerCount: number) => {
+    const id = ++openingId.current
+    setRoomPanel('opening')
+    try {
+      const { code, hostToken } = await requestRoom({ cardCount: playerCount })
+      // Ignored if the storyteller went back or chose one phone meanwhile.
+      if (id !== openingId.current) return
+      updateHostRoom({
+        code,
+        hostToken,
+        playerCount,
+        setup: null,
+        isDealing: false,
+        gameId: null,
+        seatIdByPlayerId: {},
+      })
+      setRoomPanel('lobby')
+    } catch {
+      if (id === openingId.current) setRoomPanel('failed')
+    }
+  }
+
+  const handleOnePhone = () => {
+    openingId.current += 1
+    if (setupRoom) updateHostRoom(null)
+    setIsOnePhone(true)
+    setRoomPanel(null)
+  }
+
+  const handleBackToPlayerCount = (playerCount: number) => {
+    openingId.current += 1
+    setRoomPanel(null)
+    setNewGameScreen({ type: 'new_game_players', playerCount })
+  }
+
+  /** The characters are chosen: on to dealing them. */
+  const handleRolesReady = (
+    playerCount: number,
+    scriptId: ScriptId,
+    selectedRoles: string[],
+    isByHand = false,
+  ) => {
+    if (setupRoom) {
+      updateHostRoom({
+        ...setupRoom,
+        setup: {
+          scriptId,
+          scriptRoleIds: getScript(scriptId)?.roles ?? [],
+          selectedRoles,
+          isByHand,
+          dealtRoleIds: isByHand ? [] : dealRoles(selectedRoles),
+          drunkSeatId: null,
+        },
+      })
+      navigate('/host')
+      return
+    }
+    setNewGameScreen({
+      type: isByHand ? 'new_game_grimoire_assign' : 'new_game_deal',
+      playerCount,
+      scriptId,
+      selectedRoles,
+    })
   }
 
   const handleScriptNext = (playerCount: number, scriptId: ScriptId) => {
@@ -200,12 +311,7 @@ function App() {
       return
     }
 
-    setNewGameScreen({
-      type: 'new_game_deal',
-      playerCount,
-      scriptId,
-      selectedRoles,
-    })
+    handleRolesReady(playerCount, scriptId, selectedRoles)
   }
 
   const handleSaveWakeOrder = (
@@ -238,31 +344,13 @@ function App() {
     }
 
     if (nextStep === 'deal' && selectedRoles) {
-      setNewGameScreen({
-        type: 'new_game_deal',
-        playerCount,
-        scriptId: savedScript.id,
-        selectedRoles,
-      })
+      handleRolesReady(playerCount, savedScript.id, selectedRoles)
       return
     }
 
     setNewGameScreen({
       type: 'new_game_script',
       playerCount,
-    })
-  }
-
-  const handleManualAssign = (
-    playerCount: number,
-    scriptId: ScriptId,
-    selectedRoles: string[],
-  ) => {
-    setNewGameScreen({
-      type: 'new_game_grimoire_assign',
-      playerCount,
-      scriptId,
-      selectedRoles,
     })
   }
 
@@ -297,7 +385,52 @@ function App() {
     setCurrentGameId(game.id)
     setNewGameScreen(null)
 
-    navigate(`/game/${game.id}`)
+    return game
+  }
+
+  const handleStartRoomGame = (room: HostRoom, seats: HostSeat[]) => {
+    const { setup } = room
+    if (!setup) return
+    const { dealtRoleIds, drunkSeatId } = setup
+    const game = handleStartGame(
+      seats.map((seat, index) => ({
+        slotId: seat.id,
+        roleId: dealtRoleIds[seat.card! - 1] as RoleId,
+        playerName: seat.name,
+        locked: true,
+        revealOrder: index + 1,
+        isDrunk: seat.id === drunkSeatId,
+      })),
+      setup.scriptId,
+      setup.selectedRoles,
+    )
+    updateHostRoom({
+      ...room,
+      gameId: game.id,
+      seatIdByPlayerId: Object.fromEntries(
+        getCurrentState(game).players.map((player, index) => [
+          player.id,
+          seats[index].id,
+        ]),
+      ),
+    })
+    replace(`/game/${game.id}`)
+  }
+
+  const handleSetUpRoomGame = ({ playerCount, setup }: HostRoom) => {
+    setIsOnePhone(false)
+    setRoomPanel(null)
+    setNewGameScreen(
+      setup
+        ? {
+          type: 'new_game_roles',
+          playerCount,
+          scriptId: setup.scriptId,
+          selectedRoles: setup.selectedRoles,
+        }
+        : { type: 'new_game_script', playerCount },
+    )
+    navigate('/')
   }
 
   const handleBackToMenu = () => {
@@ -320,6 +453,55 @@ function App() {
         key={gameId}
         initialGame={game}
         onMainMenu={() => navigate('/')}
+      />
+    )
+  }
+
+  // ========================================================================
+  // Routes: /host (storyteller's room), /join/:code (a player's phone) and
+  // /watch/:code (a screen for everyone)
+  // ========================================================================
+
+  if (routeType === 'host' && ROOMS_URL) {
+    const room = hostRoom
+    if (!room || room.gameId) {
+      replace(room?.gameId ? `/game/${room.gameId}` : '/')
+      return null
+    }
+    return (
+      <HostRoomScreen
+        room={room}
+        onChange={updateHostRoom}
+        onSetUp={() => handleSetUpRoomGame(room)}
+        onStart={(seats) => handleStartRoomGame(room, seats)}
+        onExit={() => navigate('/')}
+        onClosed={() => {
+          updateHostRoom(null)
+          replace('/')
+        }}
+      />
+    )
+  }
+
+  if (routeType === 'join' && ROOMS_URL) {
+    const code = normalizeRoomCode(segments[1] ?? '') || null
+    return (
+      <PlayerRoomScreen
+        key={code}
+        linkCode={code}
+        onWatch={(watchCode) => navigate(`/watch/${watchCode}`)}
+        onExit={() => navigate('/')}
+      />
+    )
+  }
+
+  if (routeType === 'watch' && ROOMS_URL) {
+    const code = normalizeRoomCode(segments[1] ?? '')
+    return (
+      <SpectatorScreen
+        key={code}
+        code={code}
+        onExit={() => navigate(`/join/${code}`)}
       />
     )
   }
@@ -436,12 +618,7 @@ function App() {
               onEditScript={(scriptId) =>
                 handleEditSavedScript(newGameScreen.playerCount, scriptId)
               }
-              onBack={() =>
-                setNewGameScreen({
-                  type: 'new_game_players',
-                  playerCount: newGameScreen.playerCount,
-                })
-              }
+              onBack={() => handleBackToPlayerCount(newGameScreen.playerCount)}
             />
           )
 
@@ -475,10 +652,11 @@ function App() {
                 )
               }
               onManualAssign={(selectedRoles) =>
-                handleManualAssign(
+                handleRolesReady(
                   newGameScreen.playerCount,
                   newGameScreen.scriptId,
                   selectedRoles,
+                  true,
                 )
               }
               onBack={() =>
@@ -535,13 +713,14 @@ function App() {
             <RoleDeal
               playerCount={newGameScreen.playerCount}
               selectedRoles={newGameScreen.selectedRoles}
-              onComplete={(assignments) =>
-                handleStartGame(
+              onComplete={(assignments) => {
+                const game = handleStartGame(
                   assignments,
                   newGameScreen.scriptId,
                   newGameScreen.selectedRoles,
                 )
-              }
+                navigate(`/game/${game.id}`)
+              }}
               onBack={() =>
                 setNewGameScreen({
                   type: 'new_game_roles',
@@ -558,13 +737,14 @@ function App() {
             <ManualGrimoireAssignment
               playerCount={newGameScreen.playerCount}
               selectedRoles={newGameScreen.selectedRoles}
-              onComplete={(assignments) =>
-                handleStartGame(
+              onComplete={(assignments) => {
+                const game = handleStartGame(
                   assignments,
                   newGameScreen.scriptId,
                   newGameScreen.selectedRoles,
                 )
-              }
+                navigate(`/game/${game.id}`)
+              }}
               onBack={() =>
                 setNewGameScreen({
                   type: 'new_game_roles',
@@ -584,6 +764,12 @@ function App() {
         onNewGame={handleNewGame}
         onContinue={(gameId) => navigate(`/game/${gameId}`)}
         onLoadGame={(gameId) => navigate(`/game/${gameId}`)}
+        onJoinGame={ROOMS_URL ? () => navigate('/join') : undefined}
+        onResumeRoom={
+          hostRoom?.gameId === null
+            ? () => navigate('/host')
+            : undefined
+        }
         onRolesLibrary={() => navigate('/roles')}
         onScriptLibrary={() => navigate('/scripts')}
         onHowToPlay={() => navigate('/how-to-play')}
@@ -592,9 +778,45 @@ function App() {
     )
   }
 
+  const renderNewGameRoom = () => {
+    const playerCount = newGameScreen?.playerCount
+    if (playerCount && (roomPanel === 'opening' || roomPanel === 'failed')) {
+      return (
+        <RoomOpening
+          hasFailed={roomPanel === 'failed'}
+          onRetry={() => handleOpenRoom(playerCount)}
+          onOnePhone={handleOnePhone}
+          onBack={() => handleBackToPlayerCount(playerCount)}
+        />
+      )
+    }
+    if (!newGameScreen || !setupRoom) return renderHome()
+    return (
+      <SetupRoom
+        key={setupRoom.code}
+        room={setupRoom}
+        isLobbyOpen={roomPanel === 'lobby'}
+        onOpenLobby={() => setRoomPanel('lobby')}
+        onContinue={() => setRoomPanel(null)}
+        onBack={() =>
+          newGameScreen.type === 'new_game_script'
+            ? handleBackToPlayerCount(setupRoom.playerCount)
+            : setRoomPanel(null)
+        }
+        onOnePhone={handleOnePhone}
+        onNewRoom={() => {
+          updateHostRoom(null)
+          void handleOpenRoom(setupRoom.playerCount)
+        }}
+      >
+        {renderHome()}
+      </SetupRoom>
+    )
+  }
+
   return (
     <div className='relative'>
-      {renderHome()}
+      {renderNewGameRoom()}
       {/* Only on the home page: the choice is saved and applies everywhere. */}
       {!newGameScreen && (
         <div className='fixed top-4 right-4 z-50'>

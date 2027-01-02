@@ -34,7 +34,7 @@ export default defineConfig({
     __APP_BRANCH__: JSON.stringify(getGitBranchName()),
   },
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'server/src/**/*.test.ts'],
   },
   base: '/',
   plugins: [
