@@ -184,7 +184,7 @@ export type NightFollowUpDefinition = {
   icon: IconName
   getLabel: (t: Record<string, any>) => string
   condition: (player: PlayerState, state: GameState, game: Game) => boolean
-  placement?: 'after_actions' | 'before_player_action'
+  placement?: 'after_actions' | 'before_player_action' | 'after_player_action'
   ActionComponent: FC<NightFollowUpProps>
 }
 
@@ -197,7 +197,7 @@ export type AvailableNightFollowUp = {
   playerName: string
   icon: IconName
   label: string
-  placement?: 'after_actions' | 'before_player_action'
+  placement?: 'after_actions' | 'before_player_action' | 'after_player_action'
   ActionComponent: FC<NightFollowUpProps>
 }
 
