@@ -127,6 +127,8 @@ export type EngineRoleDefinition = {
   getDynamicAbilityOverrides?: (ctx: EngineRoleContext) => AbilityOverride[]
   getDynamicStatusEffects?: (ctx: EngineRoleContext) => TimedStatusEffect[]
   getDynamicModifiers?: (ctx: EngineRoleContext) => DefensiveModifier[]
+  /** While true, good can't win. */
+  blocksGoodWin?: (ctx: EngineRoleContext) => boolean
   getTriggerRegistrations?: (ctx: EngineRoleContext) => TriggerRegistration[]
   /** Whether this player's own vote counts, checked when voting closes. */
   countsVote?: (ctx: EngineRoleContext, nomination: DayNominationRecord) => boolean

@@ -1,6 +1,7 @@
 import type { EngineEvent } from './types'
 import type { EngineState } from './state'
 import { processRoleEngineEvents } from './roleTriggers'
+import { checkForWinner } from './winConditions'
 
 export function processAftermath(
   state: EngineState,
@@ -14,5 +15,10 @@ export function processAftermath(
     }
   }
 
-  return processRoleEngineEvents(nextState, emittedEvents)
+  const reacted = processRoleEngineEvents(nextState, emittedEvents)
+
+  return {
+    ...reacted,
+    state: checkForWinner(reacted.state, emittedEvents),
+  }
 }
