@@ -19,7 +19,10 @@ it('yesterday’s nominee is not on the block today', () => {
   )
   const nominationId = day1.day.nominations[0].id
   const voted = closeVote(
-    castVote(openVote(day1, nominationId), { nominationId, voterId: 'sage' }),
+    ['sage', 'oracle', 'witch'].reduce(
+      (state, voterId) => castVote(state, { nominationId, voterId }),
+      openVote(day1, nominationId),
+    ),
     nominationId,
   )
   const day1Over = resolveExecution(voted)
