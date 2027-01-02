@@ -126,6 +126,8 @@ export type EngineRoleDefinition = {
   getDynamicModifiers?: (ctx: EngineRoleContext) => DefensiveModifier[]
   getTriggerRegistrations?: (ctx: EngineRoleContext) => TriggerRegistration[]
   getPhaseTriggers?: (ctx: EngineRoleContext) => EngineRolePhaseTrigger[]
+  /** Whether this player has to be the one who becomes the next Demon. */
+  becomesNextDemon?: (ctx: EngineRoleContext) => boolean
   getRoleEntryTriggers?: (ctx: EngineRoleContext) => EngineRoleEntryTrigger[]
   getRoleTriggers?: (ctx: EngineRoleContext) => EngineRoleTrigger[]
   performAbility?: (
