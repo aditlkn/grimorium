@@ -1,4 +1,3 @@
-import { getAllRoles } from '../../../roles'
 import {
   constrainedFalseRolePolicy,
   constrainedGoodEvilPairPolicy,
@@ -7,35 +6,40 @@ import {
 } from './constrainedStorytellerInfo'
 import {
   getResolvedRoleTeam,
+  getScriptRoleIds,
   isEvilRoleId,
   isGoodRoleId,
 } from '../../roleHelpers'
-import { getPlayer, isPlayerTrulyAlive } from '../../state'
+import { getPlayer, isPlayerTrulyAlive, type EngineState } from '../../state'
 import type { EngineRoleDefinition } from '../types'
 
-function getRoleIdsForAlignment(alignment: 'good' | 'evil'): string[] {
-  return getAllRoles()
-    .map((role) => role.id)
-    .filter((roleId) =>
-      alignment === 'good' ? isGoodRoleId(roleId) : isEvilRoleId(roleId),
-    )
+function getRoleIdsForAlignment(
+  state: EngineState,
+  alignment: 'good' | 'evil',
+): string[] {
+  return getScriptRoleIds(state).filter((roleId) =>
+    alignment === 'good' ? isGoodRoleId(roleId) : isEvilRoleId(roleId),
+  )
 }
 
-function getDreamerAlternateRoleIds(correctRoleId: string): string[] {
+function getDreamerAlternateRoleIds(
+  state: EngineState,
+  correctRoleId: string,
+): string[] {
   const correctTeam = getResolvedRoleTeam(correctRoleId)
   if (!correctTeam) {
     return []
   }
 
   const wantsGood = correctTeam === 'minion' || correctTeam === 'demon'
-  return getRoleIdsForAlignment(wantsGood ? 'good' : 'evil').filter(
+  return getRoleIdsForAlignment(state, wantsGood ? 'good' : 'evil').filter(
     (roleId) => roleId !== correctRoleId,
   )
 }
 
-function getDreamerMalfunctionPairIds(): string[] {
-  const goodRoleIds = getRoleIdsForAlignment('good')
-  const evilRoleIds = getRoleIdsForAlignment('evil')
+function getDreamerMalfunctionPairIds(state: EngineState): string[] {
+  const goodRoleIds = getRoleIdsForAlignment(state, 'good')
+  const evilRoleIds = getRoleIdsForAlignment(state, 'evil')
 
   return goodRoleIds.flatMap((goodRoleId) =>
     evilRoleIds.map((evilRoleId) => `${goodRoleId}|${evilRoleId}`),
@@ -69,7 +73,7 @@ export const dreamerRole: EngineRoleDefinition = {
       return state
     }
 
-    const alternateRoleIds = getDreamerAlternateRoleIds(target.roleId)
+    const alternateRoleIds = getDreamerAlternateRoleIds(state, target.roleId)
     if (alternateRoleIds.length === 0) {
       return state
     }
@@ -93,7 +97,7 @@ export const dreamerRole: EngineRoleDefinition = {
           promptTitle: 'Choose Dreamer shown roles',
           promptMessage:
             'This ability is malfunctioning. Choose one good role and one evil role to show.',
-          candidatePairIds: getDreamerMalfunctionPairIds(),
+          candidatePairIds: getDreamerMalfunctionPairIds(state),
           packet: {
             title: 'Dreamer',
             summary: 'Storyteller-selected malfunction result.',
