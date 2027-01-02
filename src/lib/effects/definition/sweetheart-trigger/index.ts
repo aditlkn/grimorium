@@ -3,20 +3,25 @@ import {
   ExecuteIntent,
   IntentHandler,
   KillIntent,
+  NominateIntent,
 } from '../../../pipeline/types'
 import { hasEffect } from '../../../types'
 
 const triggerHandler: IntentHandler = {
-  intentType: ['kill', 'execute'],
+  intentType: ['kill', 'execute', 'nominate'],
   priority: 20,
   appliesTo: (intent, effectPlayer) => {
     const targetId =
       intent.type === 'kill'
         ? (intent as KillIntent).targetId
-        : (intent as ExecuteIntent).playerId
+        : intent.type === 'execute'
+          ? (intent as ExecuteIntent).playerId
+          : (intent as NominateIntent).nominatorId
 
     return (
       targetId === effectPlayer.id &&
+      // Nominating kills them only if the Witch cursed them.
+      (intent.type !== 'nominate' || hasEffect(effectPlayer, 'witch_curse')) &&
       !hasEffect(effectPlayer, 'sweetheart_pending')
     )
   },
