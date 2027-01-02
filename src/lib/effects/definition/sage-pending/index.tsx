@@ -10,7 +10,10 @@ import {
   SageRevealScreen,
   StorytellerChoiceScreen,
 } from '../../../../components/screens/SectsAndVioletsActionScreens'
-import { shouldForceFalseInfo } from '../../../roles/runtime-helpers'
+import {
+  getFalseInfoMode,
+  shouldForceFalseInfo,
+} from '../../../roles/runtime-helpers'
 
 function SageFollowUp({ state, playerId, onComplete }: NightFollowUpProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -105,7 +108,12 @@ function SageFollowUp({ state, playerId, onComplete }: NightFollowUpProps) {
       selectionCount={falseInfo ? 2 : 1}
       players={state.players.filter(
         (player) =>
-          player.id !== playerId && (falseInfo || player.id !== shownAsDemonId),
+          player.id !== playerId &&
+          (falseInfo
+            ? // While the Vortox lives this can't be true.
+              getFalseInfoMode(state, sage) !== 'vortox' ||
+              player.id !== demonId
+            : player.id !== shownAsDemonId),
       )}
       onConfirm={(ids) => setSelectedIds(ids)}
     />
