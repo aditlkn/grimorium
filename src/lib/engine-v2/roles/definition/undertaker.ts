@@ -91,19 +91,24 @@ function createUndertakerResult(
     return state
   }
 
+  const shownRoleId =
+    executedPlayer.trueRoleId === tracked.executedRoleId
+      ? executedPlayer.roleId
+      : tracked.executedRoleId
+
   return createInformationFlow<string>({
     id: `undertaker:${playerId}:${executedPlayer.id}:${summary}`,
     playerId,
     sourceRoleId,
     truthful: () => ({
-      truth: tracked.executedRoleId,
+      truth: shownRoleId,
       packet: {
         title: 'Undertaker',
         summary,
         fragments: [
           { kind: 'player', playerId: executedPlayer.id },
           { kind: 'text', text: ' was ' },
-          { kind: 'role', roleId: tracked.executedRoleId },
+          { kind: 'role', roleId: shownRoleId },
           { kind: 'text', text: '.' },
         ],
       },
