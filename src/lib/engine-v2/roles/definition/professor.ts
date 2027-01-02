@@ -1,19 +1,7 @@
 import { getPlayer } from '../../state'
 import { createReviveIntent } from '../../intents'
+import { isDemonRoleId } from '../../roleMetadata'
 import type { EngineRoleDefinition } from '../types'
-
-const DEMON_ROLE_IDS = new Set([
-  'imp',
-  'fang_gu',
-  'no_dashii',
-  'vortox',
-  'vigormortis',
-  'zombuul',
-  'lleech',
-  'po',
-  'shabaloth',
-  'al_hadikhia',
-])
 
 export const professorRole: EngineRoleDefinition = {
   id: 'professor',
@@ -45,7 +33,7 @@ export const professorRole: EngineRoleDefinition = {
       return state
     }
 
-    if (DEMON_ROLE_IDS.has(target.roleId)) {
+    if (isDemonRoleId(target.roleId)) {
       return state
     }
 
