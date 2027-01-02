@@ -71,6 +71,22 @@ export function mergeNightDashboardItems(
       }
     }
 
+    if (followUp.placement === 'after_player_action') {
+      const isTheirTurn = (item: NightDashboardItem) =>
+        item.type === 'night_action' &&
+        !item.data.systemStepId &&
+        item.data.playerId === followUp.playerId
+      const turnIndex = items.map(isTheirTurn).lastIndexOf(true)
+
+      if (turnIndex !== -1) {
+        items.splice(turnIndex + 1, 0, {
+          type: 'night_follow_up',
+          data: followUp,
+        })
+        continue
+      }
+    }
+
     trailingFollowUps.push(followUp)
   }
 

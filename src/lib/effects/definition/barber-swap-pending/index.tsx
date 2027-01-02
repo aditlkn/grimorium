@@ -122,7 +122,8 @@ const nightFollowUp: NightFollowUpDefinition = {
   getLabel: () => 'Barber (Demon choice)',
   condition: (player) =>
     hasEffect(player, 'barber_swap_pending') && getCurrentRoleTeam(player) === 'demon',
-  placement: 'before_player_action',
+  // The Demon kills first.
+  placement: 'after_player_action',
   ActionComponent: BarberNightFollowUp,
 }
 
