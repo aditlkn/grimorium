@@ -37,6 +37,24 @@ const en: Translations = {
     language: 'Language',
   },
 
+  guide: {
+    title: 'How it plays',
+    help: 'You see everyone’s real character here. In a game you won’t.',
+    tips: 'Tips',
+    you: 'You',
+    believes: 'Thinks they are: {role}',
+    becomes: 'Becomes: {role}',
+    seenAs: 'Seen as: {role}',
+    marks: {
+      chosen: 'Chosen',
+      dead: 'Dead',
+      executed: 'Executed',
+      nominates: 'Nominates',
+      poisoned: 'Poisoned',
+      protected: 'Protected',
+    },
+  },
+
   newGame: {
     stepOf: 'Step {step} of {total}',
     aboutRole: 'About {role}',
@@ -156,6 +174,7 @@ const en: Translations = {
     goesOnBlock: '{player} goes on the block!',
     notEnoughVotes: 'Not enough votes',
     tiedNoExecution: 'Tied \u2014 no execution',
+    tiedBlock: 'Tied at {count} votes, so nobody is on the block',
     currentBlock: '{player} on the block ({count} votes)',
     needMoreThan: 'Need more than {count} to replace',
     noOneOnBlock: 'No one on the block',
@@ -364,6 +383,15 @@ const en: Translations = {
     actualRole: 'Actual: {role}',
     keepDefault: 'Default (no change)',
     keepOriginalTeam: '{team} (default)',
+    pairConfigHelp: 'Someone here can register as good or evil. Decide for each pair on its own.',
+    isEvilPair: 'Evil pair',
+    isNotEvilPair: 'Not a pair',
+    virginRegisterQuestion: 'Does {player} register as a Townsfolk?',
+    virginRegisterYes: 'Yes: {player} is executed',
+    virginRegisterNo: 'No: go to the vote',
+    slayerRegisterQuestion: 'Does {player} register as the Demon?',
+    slayerRegisterYes: 'Yes: {player} dies',
+    slayerRegisterNo: 'No: nothing happens',
 
     // Dawn Screen
     dawnTitle: 'Dawn',

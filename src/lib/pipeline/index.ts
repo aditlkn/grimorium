@@ -13,6 +13,7 @@ import {
   Game,
   HistoryEntry,
   generateId,
+  isAlive,
 } from '../types'
 import {
   getAlignmentForRoleTeam,
@@ -269,7 +270,13 @@ export function resolveIntent(
   state: GameState,
   game: Game,
 ): PipelineResult {
-  const handlers = collectActiveHandlers(state, intent.type)
+  // The dead can be executed without dying again, so nothing reacts to it.
+  const isDeadExecution =
+    intent.type === 'execute' &&
+    state.players.some((p) => p.id === intent.playerId && !isAlive(p))
+  const handlers = isDeadExecution
+    ? []
+    : collectActiveHandlers(state, intent.type)
   handlers.sort((a, b) => a.handler.priority - b.handler.priority)
   return runPipeline(intent, handlers, state, game, emptyStateChanges(), 0)
 }

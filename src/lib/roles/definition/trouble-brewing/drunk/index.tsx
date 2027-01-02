@@ -13,6 +13,7 @@ import { RolePickerGrid } from '../../../../../components/inputs'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('drunk', 'en', en)
 registerRoleTranslations('drunk', 'es', es)
@@ -130,6 +131,7 @@ function DrunkSetupAction({ player, state, onComplete }: SetupActionProps) {
 
 const definition: RoleDefinition = {
   id: 'drunk',
+  guide,
   roleTeam: 'outsider',
   icon: 'beer',
   nightOrder: null, // Never wakes as "Drunk"

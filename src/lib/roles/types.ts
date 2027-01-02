@@ -4,6 +4,7 @@ import { IconName } from '../../components/atoms/icon'
 import { TeamId } from '../teams'
 import { Intent, WinConditionCheck } from '../pipeline/types'
 import { Translations } from '../i18n/types'
+import type { RoleGuide } from './guide'
 
 // ============================================================================
 // EFFECT TYPES
@@ -175,6 +176,8 @@ export type RoleId =
 
 export type RoleDefinition = {
   id: RoleId
+  /** Situations that teach players the character, shown in the Roles Library. */
+  guide?: RoleGuide
   roleTeam: TeamId
   icon: IconName
   evilInfoModifier?: EvilInfoModifier

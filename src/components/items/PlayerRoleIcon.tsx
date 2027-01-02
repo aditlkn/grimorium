@@ -24,6 +24,11 @@ const CUSTOM_UI_EFFECT_TYPES = new Set<string>([
   'barber_swap_pending',
 ])
 
+/** Marks a player shown to a Washerwoman, Librarian or Investigator. */
+export function isShownMarker(effect: EffectInstance): boolean {
+  return effect.type === 'shown_right' || effect.type === 'shown_wrong'
+}
+
 /** Filter out effects that have dedicated custom UI (dead, drunk). */
 export function filterVisibleEffects(
   effects: EffectInstance[],

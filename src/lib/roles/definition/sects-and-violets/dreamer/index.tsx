@@ -12,6 +12,7 @@ import { PlayerPickerList, RolePickerGrid } from '../../../../../components/inpu
 import { Button, Icon, BackButton } from '../../../../../components/atoms'
 import { ScreenFooter } from '../../../../../components/layouts/ScreenFooter'
 import { PlayerFacingScreen } from '../../../../../components/layouts/PlayerFacingScreen'
+import { HandbackButton } from '../../../../../components/layouts'
 import { PlayerRolePairRevealScreen } from '../../../../../components/screens/SectsAndVioletsActionScreens'
 import { perceive } from '../../../../pipeline'
 import {
@@ -19,6 +20,8 @@ import {
   EVIL_ROLE_IDS,
 } from '../helpers'
 import { shouldForceFalseInfo } from '../../../runtime-helpers'
+
+import { useRegistration } from '../../../../../components/night_steps/useRegistration'
 
 import en from './i18n/en'
 import es from './i18n/es'
@@ -65,8 +68,19 @@ const definition: RoleDefinition = {
       [state, player.id],
     )
     const target = state.players.find((candidate) => candidate.id === selectedTargetId) ?? null
-    const actualRoleId = target
-      ? perceive(target, player, 'role', state).roleId
+    const registration = useRegistration({
+      game,
+      state,
+      player,
+      icon: 'moon',
+      targets: target ? [target] : [],
+      context: 'role',
+    })
+    const registeredTarget = registration.state.players.find(
+      (candidate) => candidate.id === selectedTargetId,
+    )
+    const actualRoleId = registeredTarget
+      ? perceive(registeredTarget, player, 'role', registration.state).roleId
       : null
     const actualRoleIsGood = actualRoleId ? GOOD_ROLE_IDS.has(actualRoleId) : true
 
@@ -148,6 +162,10 @@ const definition: RoleDefinition = {
           onComplete={complete}
         />
       )
+    }
+
+    if (phase === 'select_alternate' && registration.step) {
+      return registration.step
     }
 
     if (phase === 'select_alternate' && target && actualRoleId) {
@@ -296,7 +314,8 @@ const definition: RoleDefinition = {
             />
           </div>
           <ScreenFooter borderColor='border-indigo-500/30'>
-            <Button
+            {/* The Storyteller decides next, so always take the device back */}
+            <HandbackButton
               onClick={() =>
                 setPhase(malfunctioning ? 'select_good_role' : 'select_alternate')
               }
@@ -306,7 +325,7 @@ const definition: RoleDefinition = {
               variant='primary'
             >
               {roleT.continueLabel}
-            </Button>
+            </HandbackButton>
           </ScreenFooter>
         </div>
       </PlayerFacingScreen>

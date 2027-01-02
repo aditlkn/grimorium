@@ -4,6 +4,7 @@ import { DefaultRoleReveal } from '../../../../../components/items/DefaultRoleRe
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('scarlet_woman', 'en', en)
 registerRoleTranslations('scarlet_woman', 'es', es)
@@ -22,6 +23,7 @@ registerRoleTranslations('scarlet_woman', 'es', es)
  */
 const definition: RoleDefinition = {
   id: 'scarlet_woman',
+  guide,
   roleTeam: 'minion',
   icon: 'rose',
   nightOrder: null, // Learns the evil team in the shared Minion Info step

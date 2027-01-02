@@ -1,11 +1,18 @@
 import { EffectDefinition } from '../../types'
-import { IntentHandler, NominateIntent } from '../../../pipeline/types'
+import { getRegistrations } from '../..'
+import {
+  HandlerResult,
+  IntentHandler,
+  NominateIntent,
+} from '../../../pipeline/types'
+import { VirginRegistrationUI } from '../../../../components/items/VirginRegistrationUI'
 import { PlayerState } from '../../../types'
 import { getCurrentRoleTeam } from '../../../identity'
 import { registerEffectTranslations } from '../../../i18n'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import { isAlive } from '../../../types'
 
 registerEffectTranslations('pure', 'en', en)
 registerEffectTranslations('pure', 'es', es)
@@ -25,10 +32,90 @@ function getActualRoleTeam(player: PlayerState): string {
   for (const eff of player.effects) {
     const actualRole = eff.data?.actualRole as string | undefined
     if (actualRole) {
-      return getCurrentRoleTeam({ ...player, roleId: actualRole }) ?? 'townsfolk'
+      return (
+        getCurrentRoleTeam({ ...player, roleId: actualRole }) ?? 'townsfolk'
+      )
     }
   }
   return getCurrentRoleTeam(player) ?? 'townsfolk'
+}
+
+/** What the first nomination does, once it's settled who the nominator is. */
+function spendPurity(
+  nom: NominateIntent,
+  effectPlayer: PlayerState,
+  isTownsfolk: boolean,
+): HandlerResult {
+  if (isTownsfolk) {
+    // Townsfolk nominates Virgin → Nominator is executed immediately
+    return {
+      action: 'prevent',
+      reason: 'virgin_triggered',
+      stateChanges: {
+        entries: [
+          {
+            type: 'virgin_execution',
+            message: [
+              {
+                type: 'i18n',
+                key: 'roles.virgin.history.townsfolkExecuted',
+                params: {
+                  nominator: nom.nominatorId,
+                },
+              },
+            ],
+            data: {
+              nominatorId: nom.nominatorId,
+              nomineeId: nom.nomineeId,
+              virginTriggered: true,
+            },
+          },
+        ],
+        stateUpdates: { phase: 'day' },
+        addEffects: {
+          [nom.nominatorId]: [
+            {
+              type: 'dead',
+              data: { cause: 'virgin' },
+              expiresAt: 'never',
+            },
+          ],
+        },
+        removeEffects: {
+          [effectPlayer.id]: ['pure'],
+        },
+      },
+    }
+  } else {
+    // Non-townsfolk nominates Virgin → loses purity, nomination proceeds
+    return {
+      action: 'allow',
+      stateChanges: {
+        entries: [
+          {
+            type: 'virgin_spent',
+            message: [
+              {
+                type: 'i18n',
+                key: 'roles.virgin.history.lostPurity',
+                params: {
+                  nominator: nom.nominatorId,
+                },
+              },
+            ],
+            data: {
+              nominatorId: nom.nominatorId,
+              nomineeId: nom.nomineeId,
+              virginTriggered: false,
+            },
+          },
+        ],
+        removeEffects: {
+          [effectPlayer.id]: ['pure'],
+        },
+      },
+    }
+  }
 }
 
 const pureHandler: IntentHandler = {
@@ -37,7 +124,8 @@ const pureHandler: IntentHandler = {
   appliesTo: (intent, effectPlayer) => {
     return (
       intent.type === 'nominate' &&
-      (intent as NominateIntent).nomineeId === effectPlayer.id
+      (intent as NominateIntent).nomineeId === effectPlayer.id &&
+      isAlive(effectPlayer)
     )
   },
   handle: (intent, effectPlayer, state) => {
@@ -46,77 +134,17 @@ const pureHandler: IntentHandler = {
     if (!nominator) return { action: 'allow' }
 
     const isTownsfolk = getActualRoleTeam(nominator) === 'townsfolk'
-
-    if (isTownsfolk) {
-      // Townsfolk nominates Virgin → Nominator is executed immediately
+    if (
+      !isTownsfolk &&
+      getRegistrations(nominator).some((r) => r.teams?.includes('townsfolk'))
+    ) {
       return {
-        action: 'prevent',
-        reason: 'virgin_triggered',
-        stateChanges: {
-          entries: [
-            {
-              type: 'virgin_execution',
-              message: [
-                {
-                  type: 'i18n',
-                  key: 'roles.virgin.history.townsfolkExecuted',
-                  params: {
-                    nominator: nom.nominatorId,
-                  },
-                },
-              ],
-              data: {
-                nominatorId: nom.nominatorId,
-                nomineeId: nom.nomineeId,
-                virginTriggered: true,
-              },
-            },
-          ],
-          stateUpdates: { phase: 'day' },
-          addEffects: {
-            [nom.nominatorId]: [
-              {
-                type: 'dead',
-                data: { cause: 'virgin' },
-                expiresAt: 'never',
-              },
-            ],
-          },
-          removeEffects: {
-            [effectPlayer.id]: ['pure'],
-          },
-        },
-      }
-    } else {
-      // Non-townsfolk nominates Virgin → loses purity, nomination proceeds
-      return {
-        action: 'allow',
-        stateChanges: {
-          entries: [
-            {
-              type: 'virgin_spent',
-              message: [
-                {
-                  type: 'i18n',
-                  key: 'roles.virgin.history.lostPurity',
-                  params: {
-                    nominator: nom.nominatorId,
-                  },
-                },
-              ],
-              data: {
-                nominatorId: nom.nominatorId,
-                nomineeId: nom.nomineeId,
-                virginTriggered: false,
-              },
-            },
-          ],
-          removeEffects: {
-            [effectPlayer.id]: ['pure'],
-          },
-        },
+        action: 'request_ui',
+        UIComponent: VirginRegistrationUI,
+        resume: (answer) => spendPurity(nom, effectPlayer, answer === true),
       }
     }
+    return spendPurity(nom, effectPlayer, isTownsfolk)
   },
 }
 

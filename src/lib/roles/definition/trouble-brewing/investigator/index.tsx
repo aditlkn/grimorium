@@ -9,6 +9,7 @@ import {
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('investigator', 'en', en)
 registerRoleTranslations('investigator', 'es', es)
@@ -33,6 +34,7 @@ const investigatorConfig: InfoRoleConfig = {
 
 const definition: RoleDefinition = {
   id: 'investigator',
+  guide,
   roleTeam: 'townsfolk',
   icon: 'search',
   nightOrder: 12,

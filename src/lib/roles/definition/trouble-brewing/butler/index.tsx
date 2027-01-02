@@ -20,6 +20,7 @@ import { isMalfunctioning } from '../../../../effects'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import guide from './guide'
 
 registerRoleTranslations('butler', 'en', en)
 registerRoleTranslations('butler', 'es', es)
@@ -40,6 +41,7 @@ registerRoleTranslations('butler', 'es', es)
  */
 const definition: RoleDefinition = {
   id: 'butler',
+  guide,
   roleTeam: 'outsider',
   icon: 'conciergeBell',
   nightOrder: 35, // Late — the Butler's choice doesn't interact with other night abilities

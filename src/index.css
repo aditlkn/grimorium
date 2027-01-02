@@ -191,36 +191,27 @@
 }
 
 /* 3D Card Flip for Death Revelation */
-.death-card-container {
-  perspective: 1000px;
-  width: 100%;
-  max-width: 24rem;
-  /* max-w-sm */
-  margin: 0 auto;
+@keyframes deathStamp {
+  from {
+    opacity: 0;
+    transform: rotate(-12deg) scale(2);
+  }
+
+  to {
+    opacity: 1;
+    transform: rotate(-12deg) scale(1);
+  }
 }
 
-.death-card-inner {
-  position: relative;
-  width: 100%;
-  display: grid;
-  transition: transform 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  transform-style: preserve-3d;
+.death-stamp {
+  transform: rotate(-12deg);
+  animation: deathStamp 0.35s ease-in 0.8s backwards;
 }
 
-.death-card-inner.is-flipped {
-  transform: rotateY(180deg);
-}
-
-.death-card-face {
-  grid-area: 1 / 1;
-  align-self: stretch;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  transform-style: preserve-3d;
-}
-
-.death-card-front {
-  transform: rotateY(180deg);
+@media (prefers-reduced-motion: reduce) {
+  .death-stamp {
+    animation: none;
+  }
 }
 
 /* Team-specific inner frame styles */

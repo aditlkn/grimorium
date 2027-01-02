@@ -31,12 +31,9 @@ const demonSuccessorHandler: IntentHandler = {
   intentType: ['kill', 'execute'],
   priority: 15,
   appliesTo: (intent, effectPlayer, state) => {
-    // Skip for voluntary Imp self-kill starpass — the narrator manually
-    // chooses who becomes the new Imp via the starpass handler.
     if (
       intent.type === 'kill' &&
-      ((intent as KillIntent).cause === 'imp_self_kill' ||
-        (intent as KillIntent).cause === 'fang_gu_jump')
+      (intent as KillIntent).cause === 'fang_gu_jump'
     )
       return false
 
@@ -87,6 +84,10 @@ const demonSuccessorHandler: IntentHandler = {
           playerId: effectPlayer.id,
           newRoleId: getCurrentRoleId(target),
           reveal: 'pending',
+          // The Imp used tonight's turn to kill themself.
+          ...(intent.type === 'kill' && intent.cause === 'imp_self_kill'
+            ? { queuePolicy: 'skip_if_window_passed' as const }
+            : {}),
           includeNewRoleInitialEffects: true,
           removeEffects: ['demon_successor'],
         },

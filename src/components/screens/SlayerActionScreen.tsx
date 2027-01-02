@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { isAlive } from '../../lib/types'
 import { getCurrentRoleTeam } from '../../lib/identity'
-import { isMalfunctioning } from '../../lib/effects'
+import { getRegistrations, isMalfunctioning } from '../../lib/effects'
 import { useI18n } from '../../lib/i18n'
 import { DayActionProps } from '../../lib/pipeline/types'
 import { Button, Icon, BackButton } from '../atoms'
-import { MysticDivider } from '../items'
+import { MysticDivider, RegistrationPrompt } from '../items'
 import { PlayerPickerList } from '../inputs'
 import { ScreenFooter } from '../layouts/ScreenFooter'
 
@@ -21,21 +21,33 @@ export function SlayerActionScreen({
 }: DayActionProps) {
   const { t } = useI18n()
   const [selectedTarget, setSelectedTarget] = useState<string | null>(null)
+  const [isAsking, setIsAsking] = useState(false)
 
   const slayer = state.players.find((p) => p.id === playerId)
   const alivePlayers = state.players.filter((p) => isAlive(p))
 
-  const handleConfirm = () => {
+  /** `registersAsDemon` is the Storyteller's answer, if there was a question. */
+  const handleConfirm = (registersAsDemon?: boolean) => {
     if (!selectedTarget || !slayer) return
 
     const target = state.players.find((p) => p.id === selectedTarget)
     if (!target) return
 
     // When malfunctioning, the shot always misses
-    const isDemon =
-      !isMalfunctioning(slayer) && getCurrentRoleTeam(target) === 'demon'
+    const canHit = !isMalfunctioning(slayer)
+    const isDemon = canHit && getCurrentRoleTeam(target) === 'demon'
 
-    if (isDemon) {
+    if (
+      canHit &&
+      !isDemon &&
+      registersAsDemon === undefined &&
+      getRegistrations(target).some((r) => r.teams?.includes('demon'))
+    ) {
+      setIsAsking(true)
+      return
+    }
+
+    if (isDemon || registersAsDemon) {
       onComplete({
         entries: [
           {
@@ -43,7 +55,9 @@ export function SlayerActionScreen({
             message: [
               {
                 type: 'i18n',
-                key: 'roles.slayer.history.killedDemon',
+                key: isDemon
+                  ? 'roles.slayer.history.killedDemon'
+                  : 'roles.slayer.history.killedAsDemon',
                 params: {
                   slayer: playerId,
                   target: selectedTarget,
@@ -54,6 +68,7 @@ export function SlayerActionScreen({
               slayerId: playerId,
               targetId: selectedTarget,
               hit: true,
+              ...(isDemon ? {} : { registeredAsDemon: true }),
             },
           },
         ],
@@ -91,6 +106,20 @@ export function SlayerActionScreen({
         removeEffects: { [playerId]: ['slayer_bullet'] },
       })
     }
+  }
+
+  const target = state.players.find((p) => p.id === selectedTarget)
+  if (isAsking && target) {
+    return (
+      <RegistrationPrompt
+        icon='crosshair'
+        player={target}
+        question={t.game.slayerRegisterQuestion}
+        yesLabel={t.game.slayerRegisterYes}
+        noLabel={t.game.slayerRegisterNo}
+        onAnswer={handleConfirm}
+      />
+    )
   }
 
   return (
@@ -155,7 +184,7 @@ export function SlayerActionScreen({
       {/* Footer */}
       <ScreenFooter borderColor='border-red-500/30'>
         <Button
-          onClick={handleConfirm}
+          onClick={() => handleConfirm()}
           disabled={!selectedTarget}
           fullWidth
           size='lg'

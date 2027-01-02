@@ -21,6 +21,7 @@ import Poisoned from './definition/poisoned'
 import Drunk from './definition/drunk'
 import ButlerMaster from './definition/butler-master'
 import ImpStarpassPending from './definition/imp-starpass-pending'
+import { ShownRight, ShownWrong } from './definition/shown-player'
 import SweetheartTrigger from './definition/sweetheart-trigger'
 import SageTrigger from './definition/sage-trigger'
 import KlutzTrigger from './definition/klutz-trigger'
@@ -58,6 +59,8 @@ export const EFFECTS: Record<EffectId, EffectDefinition> = {
   drunk: Drunk,
   butler_master: ButlerMaster,
   imp_starpass_pending: ImpStarpassPending,
+  shown_right: ShownRight,
+  shown_wrong: ShownWrong,
   sweetheart_trigger: SweetheartTrigger,
   sage_trigger: SageTrigger,
   klutz_trigger: KlutzTrigger,
@@ -156,3 +159,21 @@ export const EFFECT_TYPE_BADGE_VARIANT: Record<
 }
 
 export * from './types'
+
+/**
+ * What a player's effects let them register as. Nothing while they are drunk
+ * or poisoned: registering falsely is an ability, and theirs doesn't work.
+ *
+ * Abilities normally ask through `pipeline/perception`. Effects ask here, as
+ * that module depends on this one.
+ */
+export function getRegistrations(
+  player: { effects: EffectInstance[] },
+  findEffect: typeof getEffect = getEffect,
+) {
+  if (isMalfunctioning(player)) return []
+  return player.effects.flatMap(
+    (instance) =>
+      resolveCanRegisterAs(instance, findEffect(instance.type)) ?? [],
+  )
+}

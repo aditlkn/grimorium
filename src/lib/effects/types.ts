@@ -36,6 +36,8 @@ export type EffectId =
   | 'drunk'
   | 'butler_master'
   | 'imp_starpass_pending'
+  | 'shown_right'
+  | 'shown_wrong'
   | 'sweetheart_trigger'
   | 'sage_trigger'
   | 'klutz_trigger'

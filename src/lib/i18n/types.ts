@@ -39,6 +39,25 @@ export type Translations = {
     language: string
   }
 
+  // Character guides in the Roles Library
+  guide: {
+    title: string
+    help: string
+    tips: string
+    you: string
+    believes: string
+    becomes: string
+    seenAs: string
+    marks: {
+      chosen: string
+      dead: string
+      executed: string
+      nominates: string
+      poisoned: string
+      protected: string
+    }
+  }
+
   // New Game Flow
   newGame: {
     stepOf: string
@@ -154,6 +173,7 @@ export type Translations = {
     goesOnBlock: string
     notEnoughVotes: string
     tiedNoExecution: string
+    tiedBlock: string
     currentBlock: string
     needMoreThan: string
     noOneOnBlock: string
@@ -340,6 +360,15 @@ export type Translations = {
     actualRole: string
     keepDefault: string
     keepOriginalTeam: string
+    pairConfigHelp: string
+    isEvilPair: string
+    isNotEvilPair: string
+    virginRegisterQuestion: string
+    virginRegisterYes: string
+    virginRegisterNo: string
+    slayerRegisterQuestion: string
+    slayerRegisterYes: string
+    slayerRegisterNo: string
 
     // Dawn Screen
     dawnTitle: string
