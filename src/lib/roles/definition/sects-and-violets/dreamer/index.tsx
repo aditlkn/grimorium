@@ -19,7 +19,7 @@ import {
   GOOD_ROLE_IDS,
   EVIL_ROLE_IDS,
 } from '../helpers'
-import { shouldForceFalseInfo } from '../../../runtime-helpers'
+import { getFalseInfoMode, shouldForceFalseInfo } from '../../../runtime-helpers'
 
 import { useRegistration } from '../../../../../components/night_steps/useRegistration'
 
@@ -223,7 +223,11 @@ const definition: RoleDefinition = {
 
     if (phase === 'select_good_role' || phase === 'select_evil_role') {
       const isGoodPhase = phase === 'select_good_role'
-      const roles = isGoodPhase ? goodRoles : evilRoles
+      // While the Vortox lives neither character can be the true one.
+      const isVortox = getFalseInfoMode(state, player) === 'vortox'
+      const roles = (isGoodPhase ? goodRoles : evilRoles).filter(
+        (role) => !isVortox || role.id !== actualRoleId,
+      )
       const selected = isGoodPhase ? selectedGoodRoleId : selectedEvilRoleId
 
       return (
