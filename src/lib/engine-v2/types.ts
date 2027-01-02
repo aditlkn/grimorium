@@ -137,6 +137,8 @@ export type TimedStatusEffect = {
   sourcePlayerId?: string
   sourceRoleId?: string
   reason?: string
+  /** Ends with that player's ability, or at the next nightfall. */
+  lastsWhile?: { playerId: string; roleId: string; nightSequence: number }
 }
 
 export type ActiveMadness = {
