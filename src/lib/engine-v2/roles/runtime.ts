@@ -1,6 +1,7 @@
 import { getPlayer, isPlayerTrulyAlive, type EngineState } from '../state'
 import { getEffectiveAbilityOverrides, hasEffectiveStatusEffect } from '../derived'
 import { resolveEngineIntent, resolveEngineIntents } from '../intents'
+import { refreshNightInformation } from '../roleTriggers'
 import type {
   AbilityAllowedWhile,
   AbilityOverride,
@@ -280,8 +281,10 @@ export function applyRoleAbility(
   const resolvedState = applyEngineRoleResult(stateForExecution, nextState)
 
   if (policy && policy.consumeWhen === 'on_success' && resolvedState !== stateForExecution) {
-    return recordAbilityUse(resolvedState, playerId, policy)
+    return refreshNightInformation(
+      recordAbilityUse(resolvedState, playerId, policy),
+    )
   }
 
-  return resolvedState
+  return refreshNightInformation(resolvedState)
 }

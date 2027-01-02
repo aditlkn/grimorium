@@ -1,5 +1,5 @@
 import type { EngineEvent, TriggerEvent } from './types'
-import type { EngineState } from './state'
+import type { EngineState, NightInformation } from './state'
 import { getPlayer } from './state'
 import { getEngineRoleDefinition } from './roles/registry'
 import { applyEngineRoleResult, isPlayerMalfunctioning } from './roles/runtime'
@@ -420,6 +420,7 @@ function doesTriggerMatch(
 function applyOccurrence(
   state: EngineState,
   occurrence: EngineRoleTriggerOccurrence,
+  onlyFor?: Omit<NightInformation, 'id'>,
 ): EngineState {
   let nextState = state
 
@@ -429,6 +430,13 @@ function applyOccurrence(
       !definition?.getPhaseTriggers &&
       !definition?.getRoleEntryTriggers &&
       !definition?.getRoleTriggers
+    ) {
+      continue
+    }
+
+    if (
+      onlyFor &&
+      (player.id !== onlyFor.playerId || player.roleId !== onlyFor.roleId)
     ) {
       continue
     }
@@ -473,7 +481,102 @@ export function processRoleTriggerEvent(
     return state
   }
 
-  return applyOccurrence(state, occurrence)
+  const nextState = applyOccurrence(state, occurrence)
+  return startsNight(triggerEvent)
+    ? { ...nextState, nightInformation: getNewInformation(state, nextState) }
+    : nextState
+}
+
+function startsNight({ type, phase }: TriggerEvent): boolean {
+  return (
+    type === 'phase_started' &&
+    (phase === 'first_night' || phase === 'other_night')
+  )
+}
+
+/** Information, and Storyteller choices about it, waiting for a player's turn. */
+function getWaiting(state: EngineState) {
+  return [...state.pendingInformation, ...state.pendingStorytellerChoices]
+}
+
+function getNewInformation(
+  before: EngineState,
+  after: EngineState,
+): NightInformation[] {
+  const known = new Set(getWaiting(before).map(({ id }) => id))
+  return getWaiting(after).flatMap(({ id, sourcePlayerId, sourceRoleId }) =>
+    known.has(id) || !sourcePlayerId || !sourceRoleId
+      ? []
+      : [{ id, playerId: sourcePlayerId, roleId: sourceRoleId }],
+  )
+}
+
+/**
+ * Works out again what players are still waiting to learn tonight, in case
+ * poison, a death or a change of character since nightfall affects it.
+ */
+export function refreshNightInformation(state: EngineState): EngineState {
+  const triggerEvent: TriggerEvent = { type: 'phase_started', phase: state.phase }
+  const due = state.nightInformation ?? []
+  if (due.length === 0 || !startsNight(triggerEvent)) return state
+
+  const learners = new Map(
+    due.map((entry) => [`${entry.playerId}:${entry.roleId}`, entry]),
+  )
+  let nextState = state
+
+  for (const { playerId, roleId } of learners.values()) {
+    const ids = due
+      .filter((entry) => entry.playerId === playerId && entry.roleId === roleId)
+      .map(({ id }) => id)
+    const waiting = getWaiting(nextState).filter(({ id }) => ids.includes(id))
+    if (waiting.length < ids.length) continue
+
+    const without: EngineState = {
+      ...nextState,
+      pendingInformation: nextState.pendingInformation.filter(
+        ({ id }) => !ids.includes(id),
+      ),
+      pendingStorytellerChoices: nextState.pendingStorytellerChoices.filter(
+        ({ id }) => !ids.includes(id),
+      ),
+    }
+    const again = applyOccurrence(
+      without,
+      {
+        name: 'onPhaseStarted',
+        triggerEvent,
+        subject: { kind: 'phase', phase: state.phase },
+      },
+      { playerId, roleId },
+    )
+    const information = getNewInformation(without, again)
+    const refreshed = getWaiting(again).filter(({ id }) =>
+      information.some((entry) => entry.id === id),
+    )
+    if (isSameInformation(waiting, refreshed)) continue
+
+    nextState = {
+      ...again,
+      nightInformation: [
+        ...(nextState.nightInformation ?? []).filter(
+          ({ id }) => !ids.includes(id),
+        ),
+        ...information,
+      ],
+    }
+  }
+
+  return nextState
+}
+
+function isSameInformation(
+  before: ReturnType<typeof getWaiting>,
+  after: ReturnType<typeof getWaiting>,
+): boolean {
+  const withoutIds = (items: typeof before) =>
+    JSON.stringify(items.map((item) => ({ ...item, id: '' })))
+  return withoutIds(before) === withoutIds(after)
 }
 
 export function processRoleEngineEvents(
