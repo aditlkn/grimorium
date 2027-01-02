@@ -11,19 +11,11 @@ import {
   createAutomaticOutcomeNoticeIntent,
   createPlayerSelectionPromptIntent,
 } from '../../storyteller'
+import { getResolvedRoleTeam } from '../../roleMetadata'
 import type { AbilityOverride, TimedStatusEffect } from '../../types'
 import type { EngineRoleDefinition } from '../types'
 
 const VIGORMORTIS_MARKER_KEY = 'vigormortisKilledMeta'
-const MINION_ROLE_IDS = new Set(['assassin', 'witch'])
-const TOWNSFOLK_ROLE_IDS = new Set([
-  'clockmaker',
-  'dreamer',
-  'fool',
-  'monk',
-  'professor',
-  'tea_lady',
-])
 
 type VigormortisMarker = {
   sourcePlayerId: string
@@ -75,7 +67,7 @@ function getClosestAliveTownsfolkNeighbors(
     return (
       !!candidate &&
       isPlayerTrulyAlive(candidate) &&
-      TOWNSFOLK_ROLE_IDS.has(candidate.roleId)
+      getResolvedRoleTeam(candidate.roleId) === 'townsfolk'
     )
   }
 
@@ -157,7 +149,7 @@ export const vigormortisRole: EngineRoleDefinition = {
         !marker ||
         marker.sourcePlayerId !== player.id ||
         isPlayerTrulyAlive(candidate) ||
-        !MINION_ROLE_IDS.has(candidate.roleId)
+        getResolvedRoleTeam(candidate.roleId) !== 'minion'
       ) {
         return []
       }
@@ -185,7 +177,7 @@ export const vigormortisRole: EngineRoleDefinition = {
         !marker ||
         marker.sourcePlayerId !== player.id ||
         isPlayerTrulyAlive(candidate) ||
-        !MINION_ROLE_IDS.has(candidate.roleId)
+        getResolvedRoleTeam(candidate.roleId) !== 'minion'
       ) {
         return []
       }
@@ -238,7 +230,7 @@ export const vigormortisRole: EngineRoleDefinition = {
     if (
       !resolvedTarget ||
       isPlayerTrulyAlive(resolvedTarget) ||
-      !MINION_ROLE_IDS.has(target.roleId)
+      getResolvedRoleTeam(target.roleId) !== 'minion'
     ) {
       return result
     }
