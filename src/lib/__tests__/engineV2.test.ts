@@ -3780,7 +3780,7 @@ describe('engine-v2 day flow', () => {
     })
   })
 
-  it('proposes a good win when the Evil Twin is executed', () => {
+  it('keeps playing when the Evil Twin is executed', () => {
     const linked = applyRoleAbility(
       createEngineState([
         createPlayer('evilTwin', 'evil_twin', 'evil'),
@@ -3799,17 +3799,6 @@ describe('engine-v2 day flow', () => {
       reason: 'Evil Twin was executed.',
     })
 
-    expect(executed.pendingStorytellerChoices).toHaveLength(1)
-
-    const confirmed = resolveStorytellerChoice(
-      executed,
-      executed.pendingStorytellerChoices[0].id,
-      'true',
-    )
-    expect(confirmed.gameOutcome).toMatchObject({
-      ended: true,
-      winner: 'townsfolk',
-      sourceRoleId: 'evil_twin',
-    })
+    expect(executed.pendingStorytellerChoices).toEqual([])
   })
 })
