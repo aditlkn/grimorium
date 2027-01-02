@@ -16,6 +16,7 @@ function normalizePhaseTriggers(
 ): EngineRoleTrigger[] {
   return (triggers ?? []).map((trigger) => ({
     ...trigger,
+    allowedWhile: 'alive_only',
     event: 'onPhaseStarted',
     scope: {
       subject: 'phase',
@@ -449,6 +450,16 @@ function applyOccurrence(
         continue
       }
       if (trigger.when && !trigger.when({ state: nextState, player }, occurrence)) {
+        continue
+      }
+
+      if (
+        trigger.allowedWhile === 'alive_only' &&
+        nextState.players.some(
+          ({ id, life }) =>
+            id === player.id && life.projection.trueState === 'dead',
+        )
+      ) {
         continue
       }
 
