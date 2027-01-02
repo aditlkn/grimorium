@@ -25,6 +25,7 @@ import {
   scheduleStatusEffect,
 } from './effects'
 import { findRoleHolder } from './roleHelpers'
+import { findPlayerRegisteringAs } from './registration'
 import { resolveSpecialExecution } from './day'
 
 export type EngineState = {
@@ -797,9 +798,16 @@ export function resolveStorytellerChoice(
       continue
     }
 
+    if (action.kind === 'queue_selected_information') {
+      nextState = queueInformation(nextState, action.packets[selectedValueId])
+      continue
+    }
+
     if (action.kind === 'queue_role_signal_decoy_choice') {
       const shownRoleId = selectedValueId
-      const actualHolder = findRoleHolder(nextState, shownRoleId)
+      const actualHolder =
+        findRoleHolder(nextState, shownRoleId) ??
+        findPlayerRegisteringAs(nextState, shownRoleId)
       if (!actualHolder) {
         continue
       }
