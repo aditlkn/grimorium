@@ -28,6 +28,7 @@ import { noDashiiRole } from './definition/noDashii'
 import { oracleRole } from './definition/oracle'
 import { philosopherRole } from './definition/philosopher'
 import { pitHagRole } from './definition/pitHag'
+import { poisonerRole } from './definition/poisoner'
 import { professorRole } from './definition/professor'
 import { ravenkeeperRole } from './definition/ravenkeeper'
 import { sageRole } from './definition/sage'
@@ -74,6 +75,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [oracleRole.id]: oracleRole,
   [philosopherRole.id]: philosopherRole,
   [pitHagRole.id]: pitHagRole,
+  [poisonerRole.id]: poisonerRole,
   [professorRole.id]: professorRole,
   [ravenkeeperRole.id]: ravenkeeperRole,
   [sageRole.id]: sageRole,

@@ -53,6 +53,7 @@ export function createTimedStatusIntent(input: {
   sourcePlayerId?: string
   sourceRoleId?: string
   reason?: string
+  lastsWhile?: TimedStatusEffect['lastsWhile']
   expiresAt?: ScheduledStatusEffect['expiresAt']
 }): EngineIntent {
   return {
@@ -64,6 +65,7 @@ export function createTimedStatusIntent(input: {
       sourcePlayerId: input.sourcePlayerId,
       sourceRoleId: input.sourceRoleId,
       reason: input.reason,
+      lastsWhile: input.lastsWhile,
     }),
     expiresAt: input.expiresAt,
   }
