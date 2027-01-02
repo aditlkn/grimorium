@@ -41,6 +41,7 @@ import { scarletWomanRole } from './definition/scarletWoman'
 import { sweetheartRole } from './definition/sweetheart'
 import { slayerRole } from './definition/slayer'
 import { teaLadyRole } from './definition/teaLady'
+import { soldierRole } from './definition/soldier'
 import { townCrierRole } from './definition/townCrier'
 import { undertakerRole } from './definition/undertaker'
 import { vigormortisRole } from './definition/vigormortis'
@@ -93,6 +94,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [sweetheartRole.id]: sweetheartRole,
   [slayerRole.id]: slayerRole,
   [teaLadyRole.id]: teaLadyRole,
+  [soldierRole.id]: soldierRole,
   [townCrierRole.id]: townCrierRole,
   [undertakerRole.id]: undertakerRole,
   [vigormortisRole.id]: vigormortisRole,
