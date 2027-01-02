@@ -19,6 +19,7 @@ import type {
   ResolutionTrace,
   PendingMadnessConsequence,
 } from './types'
+import { redirectLethalIntent } from './runLethalIntent'
 import {
   applyStatusEffect,
   createTimedStatusEffect,
@@ -918,6 +919,14 @@ export function resolveStorytellerChoice(
           },
         ],
       })
+      continue
+    }
+
+    if (action.kind === 'kill_selected_player') {
+      nextState = {
+        ...nextState,
+        ...redirectLethalIntent(nextState, action.intent, selectedValueId),
+      }
       continue
     }
 

@@ -9,6 +9,7 @@ import type {
   EnginePlayer,
   EnginePhase,
   EngineEvent,
+  LethalIntent,
   MalfunctionPolicy,
   RoleTeam,
   TimedStatusEffect,
@@ -126,6 +127,11 @@ export type EngineRoleDefinition = {
   shouldQueueNightAction?: (ctx: EngineRoleContext) => boolean
   getDynamicAbilityOverrides?: (ctx: EngineRoleContext) => AbilityOverride[]
   getDynamicStatusEffects?: (ctx: EngineRoleContext) => TimedStatusEffect[]
+  /** Asked when this player is about to die, to change who dies. */
+  redirectsDeath?: (
+    ctx: EngineRoleContext,
+    intent: LethalIntent,
+  ) => EngineIntent | null
   getDynamicModifiers?: (ctx: EngineRoleContext) => DefensiveModifier[]
   /** While true, good can't win. */
   blocksGoodWin?: (ctx: EngineRoleContext) => boolean

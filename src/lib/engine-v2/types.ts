@@ -254,6 +254,11 @@ export type StorytellerResolutionAction =
       sourceRoleId?: string
     }
   | {
+      /** The death falls on whoever was selected. */
+      kind: 'kill_selected_player'
+      intent: LethalIntent
+    }
+  | {
       kind: 'resolve_game_outcome'
       winner: WinningTeam
       title: string

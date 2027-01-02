@@ -1,5 +1,8 @@
-import { countsAsAliveForWin } from '../../state'
-import { createGameOutcomeProposalIntent } from '../../storyteller'
+import { countsAsAliveForWin, isPlayerTrulyAlive } from '../../state'
+import {
+  createGameOutcomeProposalIntent,
+  createPlayerSelectionPromptIntent,
+} from '../../storyteller'
 import type { EngineRoleDefinition } from '../types'
 import { isRoleActive } from '../runtime'
 
@@ -12,6 +15,31 @@ function getAliveForWinCount(
 export const mayorRole: EngineRoleDefinition = {
   id: 'mayor',
   roleTeam: 'townsfolk',
+  redirectsDeath: ({ state, player }, intent) => {
+    const isNight =
+      state.phase === 'first_night' || state.phase === 'other_night'
+    if (!isNight || !isRoleActive(state, player.id)) return null
+
+    const candidates = [
+      player,
+      ...state.players.filter(
+        (other) => other.id !== player.id && isPlayerTrulyAlive(other),
+      ),
+    ]
+    return createPlayerSelectionPromptIntent({
+      id: `mayor:${player.id}:dies-instead:${state.events.length}`,
+      resolutionMode: 'choice_required',
+      title: 'Choose who dies',
+      message: `${player.name} is the Mayor and would die tonight. Another player may die instead.`,
+      sourcePlayerId: player.id,
+      sourceRoleId: player.roleId,
+      candidatePlayerIds: candidates.map(({ id }) => id),
+      candidateLabels: Object.fromEntries(
+        candidates.map(({ id, name }) => [id, name]),
+      ),
+      onResolve: [{ kind: 'kill_selected_player', intent }],
+    })
+  },
   getRoleTriggers: () => [
     {
       id: 'mayor:on-no-execution',
