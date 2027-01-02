@@ -231,6 +231,8 @@ type StorytellerBooleanScreenProps = {
   description: string
   trueLabel: string
   falseLabel: string
+  /** The real answer, which can't be given while the Vortox lives. */
+  trueValue?: boolean
   falseInfoWarning?: boolean
   falseInfoMode?: FalseInfoMode | null
   onBack?: () => void
@@ -243,6 +245,7 @@ export function StorytellerBooleanScreen({
   description,
   trueLabel,
   falseLabel,
+  trueValue,
   falseInfoWarning = false,
   falseInfoMode = null,
   onBack,
@@ -289,11 +292,23 @@ export function StorytellerBooleanScreen({
       )}
 
       <div className='flex-1 px-4 pb-3 sm:pb-4 max-w-lg mx-auto w-full flex flex-col justify-center gap-3 sm:gap-4 overflow-y-auto'>
-        <Button onClick={() => onSelect(true)} fullWidth size='lg' variant='primary'>
+        <Button
+          onClick={() => onSelect(true)}
+          disabled={falseInfoMode === 'vortox' && trueValue === true}
+          fullWidth
+          size='lg'
+          variant='primary'
+        >
           <Icon name='thumbsUp' size='md' className='mr-2' />
           {trueLabel}
         </Button>
-        <Button onClick={() => onSelect(false)} fullWidth size='lg' variant='secondary'>
+        <Button
+          onClick={() => onSelect(false)}
+          disabled={falseInfoMode === 'vortox' && trueValue === false}
+          fullWidth
+          size='lg'
+          variant='secondary'
+        >
           <Icon name='thumbsDown' size='md' className='mr-2' />
           {falseLabel}
         </Button>

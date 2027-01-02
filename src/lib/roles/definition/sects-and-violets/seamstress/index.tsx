@@ -117,6 +117,7 @@ const definition: RoleDefinition = {
           description={roleT.configureDescription.replace('{first}', playerNames[0] ?? '').replace('{second}', playerNames[1] ?? '')}
           trueLabel={roleT.sameLabel}
           falseLabel={roleT.differentLabel}
+          trueValue={sameAlignment}
           falseInfoMode={falseInfoMode}
           onBack={() => setPhase('choose_players')}
           onSelect={(value) => {
