@@ -6,6 +6,8 @@ import { getCurrentRoleTeam } from '../../../identity'
 const triggerHandler: IntentHandler = {
   intentType: 'kill',
   priority: 20,
+  // They still wake, with false information: see `sage_pending`.
+  ignoresMalfunction: true,
   appliesTo: (intent, effectPlayer, state) => {
     if (intent.type !== 'kill') return false
     if ((intent as KillIntent).targetId !== effectPlayer.id) return false
