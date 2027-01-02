@@ -3,6 +3,7 @@ import { assassinRole } from './definition/assassin'
 import { artistRole } from './definition/artist'
 import { cerenovusRole } from './definition/cerenovus'
 import { clockmakerRole } from './definition/clockmaker'
+import { butlerRole } from './definition/butler'
 import { chefRole } from './definition/chef'
 import { dreamerRole } from './definition/dreamer'
 import { evilTwinRole } from './definition/evilTwin'
@@ -42,6 +43,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [cerenovusRole.id]: cerenovusRole,
   [chefRole.id]: chefRole,
   [clockmakerRole.id]: clockmakerRole,
+  [butlerRole.id]: butlerRole,
   [dreamerRole.id]: dreamerRole,
   [evilTwinRole.id]: evilTwinRole,
   [empathRole.id]: empathRole,
