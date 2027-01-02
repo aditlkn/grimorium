@@ -27,6 +27,7 @@ import {
 } from './effects'
 import { refreshNightInformation } from './roleTriggers'
 import { findRoleHolder } from './roleHelpers'
+import { findPlayerRegisteringAs } from './registration'
 import { resolveSpecialExecution } from './day'
 import { applyRoleAbility } from './roles/runtime'
 
@@ -819,9 +820,16 @@ export function resolveStorytellerChoice(
       continue
     }
 
+    if (action.kind === 'queue_selected_information') {
+      nextState = queueInformation(nextState, action.packets[selectedValueId])
+      continue
+    }
+
     if (action.kind === 'queue_role_signal_decoy_choice') {
       const shownRoleId = selectedValueId
-      const actualHolder = findRoleHolder(nextState, shownRoleId)
+      const actualHolder =
+        findRoleHolder(nextState, shownRoleId) ??
+        findPlayerRegisteringAs(nextState, shownRoleId)
       if (!actualHolder) {
         continue
       }

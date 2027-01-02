@@ -1,3 +1,4 @@
+import { applyRegistrations } from './registration'
 import type { EngineEvent, TriggerEvent } from './types'
 import type { EngineState, NightInformation } from './state'
 import { getPlayer } from './state'
@@ -498,7 +499,13 @@ function applyOccurrence(
         continue
       }
 
-      nextState = applyEngineRoleResult(nextState, trigger.handle({ state: nextState, player }, occurrence))
+      const learner = { state: nextState, player }
+      nextState = applyEngineRoleResult(
+        nextState,
+        applyRegistrations(learner, trigger.handle(learner, occurrence), (ctx) =>
+          trigger.handle(ctx, occurrence),
+        ),
+      )
     }
   }
 
