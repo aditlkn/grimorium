@@ -4,6 +4,7 @@ import { registerEffectTranslations } from '../../../i18n'
 
 import en from './i18n/en'
 import es from './i18n/es'
+import { hasTwinAbility } from './twinAbility'
 
 registerEffectTranslations('evil_twin_link', 'en', en)
 registerEffectTranslations('evil_twin_link', 'es', es)
@@ -20,7 +21,7 @@ const evilTwinWinCondition: WinConditionCheck = {
     const twinEffect = executedPlayer?.effects.find(
       (effect) => effect.type === 'evil_twin_link',
     )
-    if (!twinEffect) return null
+    if (!twinEffect || !hasTwinAbility(state, game, executedId)) return null
 
     return twinEffect.data?.isEvilTwin === true ? 'townsfolk' : 'demon'
   },
