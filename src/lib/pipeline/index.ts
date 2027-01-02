@@ -270,11 +270,17 @@ export function resolveIntent(
   state: GameState,
   game: Game,
 ): PipelineResult {
-  // The dead can be executed without dying again, so nothing reacts to it.
-  const isDeadExecution =
-    intent.type === 'execute' &&
-    state.players.some((p) => p.id === intent.playerId && !isAlive(p))
-  const handlers = isDeadExecution
+  // The dead can't die again, so nothing reacts to an attack or execution.
+  const victimId =
+    intent.type === 'execute'
+      ? intent.playerId
+      : intent.type === 'kill'
+        ? intent.targetId
+        : null
+  const isAlreadyDead = state.players.some(
+    (p) => p.id === victimId && !isAlive(p),
+  )
+  const handlers = isAlreadyDead
     ? []
     : collectActiveHandlers(state, intent.type)
   handlers.sort((a, b) => a.handler.priority - b.handler.priority)

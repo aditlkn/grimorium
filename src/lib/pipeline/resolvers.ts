@@ -20,8 +20,12 @@ type IntentResolver = (intent: Intent, state: GameState) => StateChanges
  * Default kill resolution: add a "dead" effect to the target.
  * No history entry needed — death announcements happen in startDay().
  */
-function resolveKill(intent: Intent, _state: GameState): StateChanges {
+function resolveKill(intent: Intent, state: GameState): StateChanges {
   const kill = intent as KillIntent
+  const isAlreadyDead = state.players.some(
+    (p) => p.id === kill.targetId && !isAlive(p),
+  )
+  if (isAlreadyDead) return { entries: [] }
   return {
     entries: [],
     addEffects: {
