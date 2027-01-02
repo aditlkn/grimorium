@@ -676,7 +676,7 @@ If no handler prevents an intent, a **default resolver** runs:
 | 11-20 | Redirect and modification handlers (Deflect, Scarlet Woman, starpass). A redirect restarts the pipeline, so the new target's protection still counts |
 | 21+ | Observation handlers — react without changing |
 
-Executing a player who is already dead runs no handlers: the execution is recorded with `wasAlreadyDead: true` and nobody dies.
+Executing a player who is already dead runs no handlers: the execution is recorded with `wasAlreadyDead: true` and nobody dies. Killing them again does nothing at all.
 
 ### Example: Kill Intent Flow (Imp → Safe → Deflect)
 
