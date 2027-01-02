@@ -13,6 +13,7 @@ import { cn } from '../../lib/utils'
 const CUSTOM_UI_EFFECT_TYPES = new Set<string>([
   'dead',
   'drunk',
+  'drunk_paused',
   'sweetheart_trigger',
   'sage_trigger',
   'klutz_trigger',

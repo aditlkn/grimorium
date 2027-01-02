@@ -53,7 +53,7 @@ function stripDerivedEffects(player: PlayerState): PlayerState {
         return effect.data?.source !== 'philosopher'
       }
 
-      return true
+      return effect.type !== 'drunk_paused'
     }),
   }
 }
@@ -144,7 +144,7 @@ export function syncDerivedEffects(currentState: GameState): GameState {
 
   for (const player of state.players) {
     for (const effect of player.effects) {
-      if (effect.type !== 'drunk') continue
+      if (effect.type !== 'drunk' && effect.type !== 'drunk_paused') continue
       if (effect.data?.source !== 'philosopher') continue
 
       const sourcePlayerId =
@@ -235,16 +235,11 @@ export function syncDerivedEffects(currentState: GameState): GameState {
       (player) => player.id === link.sourcePlayerId,
     )
 
-    if (
-      !sourcePlayer ||
-      !isAlive(sourcePlayer) ||
-      isMalfunctioning(sourcePlayer)
-    ) {
-      continue
-    }
+    if (!sourcePlayer || !isAlive(sourcePlayer)) continue
 
     addEffect(additions, link.targetId, {
-      type: 'drunk',
+      // It comes back when the Philosopher is no longer drunk or poisoned.
+      type: isMalfunctioning(sourcePlayer) ? 'drunk_paused' : 'drunk',
       data: link.data ?? {
         source: 'philosopher',
         philosopherId: link.sourcePlayerId,
