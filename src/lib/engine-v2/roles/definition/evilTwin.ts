@@ -1,7 +1,10 @@
 import { createInformationIntent } from '../../intents'
-import { getResolvedRoleTeam } from '../../roleHelpers'
 import { clearPlayerNote, getPlayer, setPlayerNote, type EngineState } from '../../state'
-import { createGameOutcomeProposalIntent } from '../../storyteller'
+import {
+  createGameOutcomeProposalIntent,
+  createPlayerSelectionPromptIntent,
+} from '../../storyteller'
+import type { EnginePlayer } from '../../types'
 import type { EngineRoleCompositeResult, EngineRoleDefinition } from '../types'
 
 const COUNTERPART_NOTE_KEY = 'evilTwinCounterpartId'
@@ -18,9 +21,8 @@ function clearTwinNotes(state: EngineState): EngineState {
   return nextState
 }
 
-function isEligibleCounterpartRole(roleId: string): boolean {
-  const team = getResolvedRoleTeam(roleId)
-  return team === 'townsfolk' || team === 'outsider'
+function canBeTwins(evilTwin: EnginePlayer, other: EnginePlayer): boolean {
+  return other.id !== evilTwin.id && other.alignment !== evilTwin.alignment
 }
 
 export const evilTwinRole: EngineRoleDefinition = {
@@ -32,7 +34,7 @@ export const evilTwinRole: EngineRoleDefinition = {
     }
 
     const target = getPlayer(state, action.targetPlayerId)
-    if (!target || target.id === player.id || !isEligibleCounterpartRole(target.roleId)) {
+    if (!target || !canBeTwins(player, target)) {
       return state
     }
 
@@ -76,6 +78,43 @@ export const evilTwinRole: EngineRoleDefinition = {
 
     return result
   },
+  getRoleEntryTriggers: ({ player }) => [
+    {
+      id: `${player.id}:evil-twin-choose-twin`,
+      when: (_ctx, { engineEvent }) =>
+        engineEvent?.type === 'player_role_changed' &&
+        engineEvent.newRoleId === 'evil_twin',
+      handle: ({ state }) => {
+        const evilTwin = getPlayer(state, player.id) ?? player
+        const candidates = state.players.filter(
+          (other) =>
+            canBeTwins(evilTwin, other) &&
+            other.life.projection.trueState === 'alive',
+        )
+        if (candidates.length === 0) return state
+
+        return createPlayerSelectionPromptIntent({
+          id: `evil_twin:${evilTwin.id}:choose-twin:${state.events.length}`,
+          resolutionMode: 'choice_required',
+          title: 'Choose the twin',
+          message: `${evilTwin.name} became the Evil Twin. Choose their twin.`,
+          sourcePlayerId: evilTwin.id,
+          sourceRoleId: 'evil_twin',
+          candidatePlayerIds: candidates.map(({ id }) => id),
+          candidateLabels: Object.fromEntries(
+            candidates.map(({ id, name }) => [id, name]),
+          ),
+          onResolve: [
+            {
+              kind: 'use_ability',
+              playerId: evilTwin.id,
+              actionKind: 'link_twin',
+            },
+          ],
+        })
+      },
+    },
+  ],
   getRoleTriggers: ({ player }) => [
     {
       id: `${player.id}:evil-twin-execution-outcome`,

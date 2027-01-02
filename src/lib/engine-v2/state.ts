@@ -26,6 +26,7 @@ import {
 } from './effects'
 import { findRoleHolder } from './roleHelpers'
 import { resolveSpecialExecution } from './day'
+import { applyRoleAbility } from './roles/runtime'
 
 export type EngineState = {
   phase: EnginePhase
@@ -713,6 +714,17 @@ export function resolveStorytellerChoice(
           notes: Object.keys(nextNotes).length > 0 ? nextNotes : undefined,
         }
       })
+      continue
+    }
+
+    if (action.kind === 'use_ability') {
+      nextState = {
+        ...nextState,
+        ...applyRoleAbility(nextState, action.playerId, {
+          kind: action.actionKind,
+          targetPlayerId: selectedValueId,
+        }),
+      }
       continue
     }
 
