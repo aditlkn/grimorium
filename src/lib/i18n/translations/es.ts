@@ -396,6 +396,13 @@ const es: Translations = {
     slayerRegisterQuestion: '¿{player} se registra como el Demonio?',
     slayerRegisterYes: 'Sí: {player} muere',
     slayerRegisterNo: 'No: no pasa nada',
+    selectOtherPlayerToShow: 'Selecciona al otro jugador para mostrar',
+    chooseWhatTheyLearn: '¿Qué descubre {player}?',
+    chooseWhatTheyLearnHelp:
+      'Alguien puede registrarse como otra cosa. La primera respuesta es la verdad.',
+    endGameQuestion: '¿Terminar la partida?',
+    endGame: 'Terminar la partida',
+    playOn: 'Seguir jugando',
 
     // Dawn Screen
     dawnTitle: 'Amanecer',

@@ -20,7 +20,7 @@ type Props = {
   onShowPhones?: () => void
 }
 
-function getWinReasonText(
+export function getWinReasonText(
   t: ReturnType<typeof useI18n>['t'],
   reason?: string,
 ): string {

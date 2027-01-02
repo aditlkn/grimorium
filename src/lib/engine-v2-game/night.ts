@@ -3,6 +3,7 @@ import {
   deliverInformation,
   getEngineNightQueue,
   isPlayerMalfunctioning,
+  proposeWinner,
   setEnginePhase,
   startDay as startEngineDay,
   type EngineRoleAction,
@@ -10,12 +11,14 @@ import {
   type StorytellerChoice,
 } from '../engine-v2'
 import {
+  addHistoryEntry,
   findLastEventIndex,
   getNightSystemStatus,
   skipNightAction,
   startDay,
   startNight,
   type NightRoleStatus,
+  type NightSystemStepId,
 } from '../game'
 import { getShownMarkers } from '../effects/definition/shown-player'
 import { getScriptForGame } from '../scripts'
@@ -24,7 +27,7 @@ import { applyAnswers, getInfoChoice } from './choices'
 import { isRoleChange, readPacket, type Shown } from './packets'
 import { getNightPick, type NightPick } from './picks'
 import { recordTurn } from './records'
-import { attachEngine, commit, getEngine } from './store'
+import { attachEngine, commit, getEngine, type NewEntry } from './store'
 
 type Turn = { playerId: string; roleId: string }
 
@@ -187,16 +190,27 @@ export function finishRoleReveal(game: Game, playerId: string): Game {
 
 export function skipTurn(
   game: Game,
-  ...[roleId, playerId, systemStepId]: [
-    string,
-    string,
-    Parameters<typeof skipNightAction>[3]?,
-  ]
+  roleId: string,
+  playerId: string,
+  systemStepId?: NightSystemStepId,
 ): Game {
   return attachEngine(
     skipNightAction(game, roleId, playerId, systemStepId),
     getEngine(game).state,
   )
+}
+
+/** Keeps entries that don't involve the engine, such as the Demon's bluffs. */
+export function recordSystemStep(
+  game: Game,
+  next: Game,
+  entries: NewEntry[] = [],
+): Game {
+  const recorded = entries.reduce(
+    (latest, entry) => addHistoryEntry(latest, entry),
+    next,
+  )
+  return attachEngine(recorded, getEngine(game).state)
 }
 
 /** Dawn: what nobody was told tonight is lost. */
@@ -211,7 +225,8 @@ export function endNight(game: Game): Game {
       'day',
     ),
   )
-  return attachEngine(startDay(game), day, { isDayOver: false })
+  // Asked again each morning, in case playing on was a mistake.
+  return attachEngine(startDay(game), proposeWinner(day), { isDayOver: false })
 }
 
 export function beginNight(game: Game): Game {

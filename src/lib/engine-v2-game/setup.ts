@@ -22,26 +22,40 @@ export function runsOnEngineV2(scriptId: string): boolean {
   return SCRIPTS_ON_ENGINE_V2.includes(scriptId)
 }
 
+/** Keeps whatever the Storyteller has changed by hand so far. */
 function createFirstNight(game: Game): EngineState {
   const state = getCurrentState(game)
   const drunkId = getDrunkPlayer(state)?.id
+  const before = getEngine(game).state
+  const setup = createEngineState(
+    state.players.map((player) => ({
+      id: player.id,
+      name: player.name,
+      roleId: player.id === drunkId ? 'drunk' : player.roleId,
+      alignment: getCurrentAlignment(player),
+      gainedAbility:
+        player.id === drunkId
+          ? { roleId: player.roleId, heldAs: 'drunk' }
+          : undefined,
+      life:
+        before.players.find(({ id }) => id === player.id)?.life ??
+        createAliveLifeState(),
+    })),
+    'setup',
+    getScriptForGame(game)?.roles ?? null,
+  )
 
   return setEnginePhase(
-    createEngineState(
-      state.players.map((player) => ({
-        id: player.id,
-        name: player.name,
-        roleId: player.id === drunkId ? 'drunk' : player.roleId,
-        alignment: getCurrentAlignment(player),
-        gainedAbility:
-          player.id === drunkId
-            ? { roleId: player.roleId, heldAs: 'drunk' }
-            : undefined,
-        life: createAliveLifeState(),
-      })),
-      'setup',
-      getScriptForGame(game)?.roles ?? null,
-    ),
+    {
+      ...setup,
+      statusEffects: before.statusEffects.filter(
+        ({ sourcePlayerId }) => !sourcePlayerId,
+      ),
+      day: {
+        ...setup.day,
+        ghostVotesSpentByPlayerId: before.day.ghostVotesSpentByPlayerId,
+      },
+    },
     'first_night',
   )
 }

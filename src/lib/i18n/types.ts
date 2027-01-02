@@ -369,6 +369,12 @@ export type Translations = {
     slayerRegisterQuestion: string
     slayerRegisterYes: string
     slayerRegisterNo: string
+    selectOtherPlayerToShow: string
+    chooseWhatTheyLearn: string
+    chooseWhatTheyLearnHelp: string
+    endGameQuestion: string
+    endGame: string
+    playOn: string
 
     // Dawn Screen
     dawnTitle: string

@@ -16,7 +16,12 @@ export function checkForWinner(
   const mayEndGame = events.some(
     ({ type }) => type === 'player_died' || type === 'player_role_changed',
   )
-  if (!mayEndGame || state.gameOutcome.ended) return state
+  return mayEndGame ? proposeWinner(state) : state
+}
+
+/** Offers to end the game if either team has won as things stand. */
+export function proposeWinner(state: EngineState): EngineState {
+  if (state.gameOutcome.ended) return state
 
   const alive = state.players.filter(countsAsAliveForWin)
 

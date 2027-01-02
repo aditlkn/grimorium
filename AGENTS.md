@@ -1420,6 +1420,20 @@ Tests run as a required step in the CI/CD pipeline (`.github/workflows/deploy.ym
 
 ---
 
+## Games on engine v2
+
+New Trouble Brewing games run on engine v2 (`src/lib/engine-v2/`), where each character subscribes to what happens instead of being called by the game controller. Other scripts, and Trouble Brewing games saved earlier, still use everything described above. `runsOnEngineV2()` decides for new games, and `game.engineV2` marks a game that does.
+
+- `src/lib/engine-v2-game/` connects the two. The engine's state is saved on the `Game`, and after every change `projectPlayers()` turns it into the usual `GameState`, so the history, the Grimoire and players' phones work as before. The engine is the truth: never change a v2 game's players through `game.ts` without `attachEngine()` or `commit()`.
+- `EngineV2GameScreen` is the counterpart of `GameScreen`. `getScreen()` works out where a game is from the game alone, so reloading is safe.
+- `TurnScreen` plays any character's night turn, `StorytellerChoiceScreen` asks the Storyteller any question, and `ShownScreen` shows a player what they learn. None of them know about single characters. Who a character picks is in `picks.ts`.
+- A turn is played on a copy of the engine and saved when it ends, so leaving halfway changes nothing.
+- Choices made before the first night are kept as answers and used when the player wakes. If poison changes the question, it is asked again.
+
+To move another script over, add it to `SCRIPTS_ON_ENGINE_V2` once all its characters work in the Lab, have their picks in `picks.ts`, and whatever they're shown is understood by `readPacket()`.
+
+---
+
 ## Rooms (players' own phones)
 
 The storyteller's phone still holds the game and applies every rule. `server/` is a small Cloudflare Worker with one Durable Object per room; it seats players, settles who gets which card, and passes messages on. See `server/README.md` to run it.

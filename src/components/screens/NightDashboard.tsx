@@ -88,6 +88,8 @@ export function mergeNightDashboardItems(
 type Props = {
   game: Game
   state: GameState
+  /** Who to wake, if something other than `getNightRolesStatus` decides. */
+  turns?: NightRoleStatus[]
   onOpenNightAction: (
     playerId: string,
     roleId: string,
@@ -130,6 +132,7 @@ function getFalseInfoWarningText(
 export function NightDashboard({
   game,
   state,
+  turns,
   onOpenNightAction,
   onReplayNightAction,
   onRerunSkippedNightAction,
@@ -149,10 +152,10 @@ export function NightDashboard({
 
   // Collect night actions and follow-ups separately, then merge
   const items: NightDashboardItem[] = useMemo(() => {
-    const nightActions = getNightRolesStatus(game)
+    const nightActions = turns ?? getNightRolesStatus(game)
     const followUps = getAvailableNightFollowUps(state, game, t)
     return mergeNightDashboardItems(nightActions, followUps)
-  }, [game, state, t])
+  }, [game, state, t, turns])
 
   // Derive next pending item and allDone from the unified list
   const nextPendingIndex = items.findIndex((item) => {

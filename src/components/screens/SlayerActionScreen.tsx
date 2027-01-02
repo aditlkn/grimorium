@@ -17,8 +17,12 @@ export function SlayerActionScreen({
   state,
   playerId,
   onComplete,
+  onShoot,
   onBack,
-}: DayActionProps) {
+}: DayActionProps & {
+  /** Takes over from here, leaving what the shot does to engine v2. */
+  onShoot?: (targetId: string) => void
+}) {
   const { t } = useI18n()
   const [selectedTarget, setSelectedTarget] = useState<string | null>(null)
   const [isAsking, setIsAsking] = useState(false)
@@ -29,6 +33,7 @@ export function SlayerActionScreen({
   /** `registersAsDemon` is the Storyteller's answer, if there was a question. */
   const handleConfirm = (registersAsDemon?: boolean) => {
     if (!selectedTarget || !slayer) return
+    if (onShoot) return onShoot(selectedTarget)
 
     const target = state.players.find((p) => p.id === selectedTarget)
     if (!target) return

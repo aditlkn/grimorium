@@ -6,6 +6,7 @@ import {
   startNight,
   processAutoSkips,
 } from './lib/game'
+import { runsOnEngineV2, startEngineV2 } from './lib/engine-v2-game'
 import { getCurrentState } from './lib/types'
 import { assignDrunk } from './lib/firstNightSetup'
 import { hasDrunk } from './lib/scripts/drunk'
@@ -24,6 +25,7 @@ import {
   RoleDeal,
   ManualGrimoireAssignment,
   GameScreen,
+  EngineV2GameScreen,
   RolesLibrary,
   ScriptLibraryScreen,
   HowToPlayScreen,
@@ -379,7 +381,9 @@ function App() {
       game = markRoleRevealed(game, player.id)
     })
 
-    game = processAutoSkips(startNight(game))
+    game = runsOnEngineV2(scriptId)
+      ? startEngineV2(startNight(game))
+      : processAutoSkips(startNight(game))
 
     saveGame(game)
     setCurrentGameId(game.id)
@@ -448,8 +452,9 @@ function App() {
       // The useEffect above will redirect; render nothing until then
       return null
     }
+    const Screen = game.engineV2 ? EngineV2GameScreen : GameScreen
     return (
-      <GameScreen
+      <Screen
         key={gameId}
         initialGame={game}
         onMainMenu={() => navigate('/')}

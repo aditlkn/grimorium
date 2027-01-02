@@ -61,6 +61,8 @@ type Props = {
   onClose: () => void
   intent?: GrimoireIntent
   onShowRoleCard?: (player: PlayerState) => void
+  /** The effects that can be added or removed. Leave out for all of them. */
+  editableEffects?: string[]
   onAddEffect: (
     playerId: string,
     effectType: string,
@@ -80,6 +82,7 @@ export function GrimoireModal({
   onClose,
   intent = { view: 'list' },
   onShowRoleCard,
+  editableEffects,
   onAddEffect,
   onRemoveEffect,
   onUpdateEffect,
@@ -211,6 +214,7 @@ export function GrimoireModal({
           {view.type === 'edit_effects' && (
             <EditEffectsContent
               player={getPlayer(state, view.player.id) ?? view.player}
+              editableEffects={editableEffects}
               onAddEffect={onAddEffect}
               onRemoveEffect={onRemoveEffect}
               onBack={() =>
@@ -463,12 +467,14 @@ function PlayerDetailContent({
 
 function EditEffectsContent({
   player,
+  editableEffects,
   onAddEffect,
   onRemoveEffect,
   onBack,
   onOpenConfig,
 }: {
   player: PlayerState
+  editableEffects?: string[]
   onAddEffect: (
     playerId: string,
     effectType: string,
@@ -483,7 +489,9 @@ function EditEffectsContent({
   ) => void
 }) {
   const { t, language } = useI18n()
-  const allEffects = getAllEffects()
+  const canEdit = (effectType: string) =>
+    !editableEffects || editableEffects.includes(effectType)
+  const allEffects = getAllEffects().filter(({ id }) => canEdit(id))
   const currentEffectTypes = player.effects.map((e) => e.type)
   const getEffectName = (effectType: string) =>
     getRegistryEffectName(effectType, language)
@@ -522,7 +530,11 @@ function EditEffectsContent({
               const effectName = getEffectName(effectInstance.type)
               const effectType = getEffectType(effectInstance, effect)
               const badgeVariant = EFFECT_TYPE_BADGE_VARIANT[effectType]
-              const hasConfig = !!effect?.ConfigEditor
+              const isEditable =
+                canEdit(effectInstance.type) &&
+                // The Drunk is chosen on the first night.
+                !(editableEffects && effectInstance.data?.actualRole)
+              const hasConfig = isEditable && !!effect?.ConfigEditor
               const DescriptionComponent = effect?.Description
 
               return (
@@ -552,16 +564,18 @@ function EditEffectsContent({
                           <Icon name='pencil' size='sm' />
                         </Button>
                       )}
-                      <Button
-                        onClick={() =>
-                          onRemoveEffect(player.id, effectInstance.type)
-                        }
-                        size='icon'
-                        variant='ghost'
-                        className='text-red-400 hover:text-red-300 hover:bg-red-900/20 min-w-[44px] min-h-[44px]'
-                      >
-                        <Icon name='minus' size='sm' />
-                      </Button>
+                      {isEditable && (
+                        <Button
+                          onClick={() =>
+                            onRemoveEffect(player.id, effectInstance.type)
+                          }
+                          size='icon'
+                          variant='ghost'
+                          className='text-red-400 hover:text-red-300 hover:bg-red-900/20 min-w-[44px] min-h-[44px]'
+                        >
+                          <Icon name='minus' size='sm' />
+                        </Button>
+                      )}
                     </div>
                   </div>
                   {DescriptionComponent && (

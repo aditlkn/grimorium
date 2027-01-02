@@ -2,17 +2,22 @@ import { describe, expect, it } from 'vitest'
 import { getLastNightDeaths, getBlockStatus } from '../../game'
 import { getCurrentState } from '../../types'
 import type { Game } from '../../types'
+import { resolveStorytellerChoice } from '../../engine-v2'
 import {
+  addEffectByHand,
   chooseDrunk,
   decide,
   endDay,
   endNight,
   getEngine,
+  getInfoChoice,
   getOpenNomination,
   getPreparations,
   getUrgentChoice,
   nominatePlayer,
+  openPreparation,
   recordVotes,
+  reseat,
   settle,
   shoot,
 } from '..'
@@ -86,6 +91,29 @@ describe('the first night', () => {
     const { shown, questions } = playTurn(game, 'chef', { answers: ['3'] })
     expect(questions).toHaveLength(1)
     expect(shown).toEqual({ kind: 'number', value: 3 })
+  })
+
+  it('keeps what was changed by hand when setting someone else up', () => {
+    let game = startGame(['washerwoman', 'chef', 'empath', 'monk', 'poisoner', 'imp'])
+    game = addEffectByHand(game, id(game, 'washerwoman'), 'poisoned')
+    game = reseat(
+      game,
+      getCurrentState(game)
+        .players.map((p) => p.id)
+        .reverse(),
+    )
+    expect(has(game, 'washerwoman', 'poisoned')).toBe(true)
+
+    // Poisoned, so after the character any two players can be shown.
+    const washerwomanId = id(game, 'washerwoman')
+    const engine = openPreparation(game)
+    const character = getInfoChoice(engine, washerwomanId, 'washerwoman')!
+    const pair = getInfoChoice(
+      resolveStorytellerChoice(engine, character.id, 'chef'),
+      washerwomanId,
+      'washerwoman',
+    )
+    expect(pair?.candidatePlayerIds[0]).toContain('|')
   })
 
   it('keeps the Drunk on the character they were dealt', () => {
@@ -169,6 +197,18 @@ describe('later nights and days', () => {
     expect(urgent(game)).not.toBeNull()
     game = settle(decide(game, 'false'))
     expect(getCurrentState(game)).toMatchObject({ phase: 'night', round: 2 })
+  })
+
+  it('offers to end the game again each morning after playing on', () => {
+    let game = startGame(['chef', 'empath', 'saint', 'butler', 'poisoner', 'imp'])
+    game = endNight(game)
+    game = settle(decide(execute(game, 'imp', 'chef'), 'false'))
+    expect(urgent(game)).toBeNull()
+    game = endNight(game)
+    expect(urgent(game)).not.toBeNull()
+    expect(settle(decide(game, 'true')).history.at(-1)?.data.winReason).toBe(
+      'all_demons_dead',
+    )
   })
 
   it('executes a Townsfolk who nominates the Virgin', () => {

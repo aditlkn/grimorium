@@ -117,7 +117,7 @@ export function recordOutcome(game: Game): Game {
   )
 }
 
-function getWinReason(
+export function getWinReason(
   winner: 'townsfolk' | 'demon',
   sourceRoleId?: string,
 ): WinReasonDetails {
