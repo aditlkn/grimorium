@@ -1,4 +1,5 @@
 import { EffectDefinition } from '../../types'
+import { isVortoxAlive } from '../../../roles/runtime-helpers'
 
 const definition: EffectDefinition = {
   id: 'vortox_rule',
@@ -10,7 +11,9 @@ const definition: EffectDefinition = {
   winConditions: [
     {
       trigger: 'end_of_day',
-      check: (_state, game) => {
+      check: (state, game) => {
+        if (!isVortoxAlive(state)) return null
+
         let dayStartIndex = -1
         for (let i = game.history.length - 1; i >= 0; i--) {
           if (game.history[i].type === 'day_started') {
