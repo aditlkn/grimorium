@@ -2888,11 +2888,15 @@ describe('engine-v2 day flow', () => {
       state,
       createDayCastVoteIntent({ nominationId: firstNominationId!, voterId: 'a' }),
     )
+    state = resolveEngineIntent(
+      state,
+      createDayCastVoteIntent({ nominationId: firstNominationId!, voterId: 'b' }),
+    )
     state = resolveEngineIntent(state, createDayCloseVoteIntent({ nominationId: firstNominationId! }))
 
     expect(state.day.block).toMatchObject({
       nomineeId: 'c',
-      voteCount: 2,
+      voteCount: 3,
       tied: false,
     })
 
@@ -2917,12 +2921,16 @@ describe('engine-v2 day flow', () => {
     )
     state = resolveEngineIntent(
       state,
+      createDayCastVoteIntent({ nominationId: secondNominationId!, voterId: 'a' }),
+    )
+    state = resolveEngineIntent(
+      state,
       createDayCloseVoteIntent({ nominationId: secondNominationId! }),
     )
 
     expect(state.day.block).toMatchObject({
       nomineeId: null,
-      voteCount: 2,
+      voteCount: 3,
       tied: true,
       nominationId: null,
     })
