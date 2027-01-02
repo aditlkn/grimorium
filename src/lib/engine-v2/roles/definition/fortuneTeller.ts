@@ -51,6 +51,18 @@ export const fortuneTellerRole: EngineRoleDefinition = {
       malfunctionPolicy: 'storyteller_constrained_falsehood',
     },
   ],
+  getReminders: ({ player }) => {
+    const playerId = player.notes?.[RED_HERRING_NOTE_KEY]
+    return typeof playerId === 'string'
+      ? [
+          {
+            playerId,
+            type: 'red_herring',
+            data: { fortuneTellerId: player.id },
+          },
+        ]
+      : []
+  },
   getPhaseTriggers: ({ player }) => [
     {
       id: `${player.id}:fortune-teller-red-herring`,

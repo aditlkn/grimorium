@@ -1,3 +1,4 @@
+import type { EngineV2Game } from './engine-v2-game/types'
 import type { ScriptDefinition } from './scripts/types'
 
 // ============================================================================
@@ -112,6 +113,8 @@ export type Game = {
   createdAt: number
   storytellerNotes?: string
   history: HistoryEntry[]
+  /** Set when engine v2 runs this game. Without it, effects do. */
+  engineV2?: EngineV2Game
 }
 
 // ============================================================================

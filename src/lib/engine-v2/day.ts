@@ -1,3 +1,4 @@
+import { createEngineId } from './ids'
 import { runLethalIntent } from './runLethalIntent'
 import {
   appearsDeadToTown,
@@ -16,16 +17,9 @@ import type {
   TriggerEvent,
 } from './types'
 
-let nextNominationId = 1
-let nextDayIntentId = 1
-
-function createNominationId(): string {
-  return `nomination-${nextNominationId++}`
-}
-
 function createDayExecutionIntent(input: Omit<LethalIntent, 'id'>): LethalIntent {
   return {
-    id: `day-execution-${nextDayIntentId++}`,
+    id: createEngineId('day-execution'),
     ...input,
   }
 }
@@ -134,7 +128,6 @@ export function startNomination(
   }
   if (
     nominator.life.projection.canNominate !== true ||
-    nominee.life.projection.publicState !== 'alive' ||
     state.day.execution.status !== 'pending' ||
     state.day.votingOpen
   ) {
@@ -142,7 +135,7 @@ export function startNomination(
   }
 
   const nomination: DayNominationRecord = {
-    id: createNominationId(),
+    id: createEngineId('nomination'),
     nominatorId: input.nominatorId,
     nomineeId: input.nomineeId,
     votes: [],
@@ -174,6 +167,23 @@ export function startNomination(
       nomineeId: input.nomineeId,
     },
   })
+}
+
+/** Takes a nomination back before the vote is counted. */
+export function cancelNomination(
+  state: EngineState,
+  nominationId: string,
+): EngineState {
+  if (findNomination(state, nominationId)?.status !== 'opened') return state
+
+  const nextState = updateNomination(state, nominationId, (nomination) => ({
+    ...nomination,
+    status: 'cancelled',
+  }))
+  return {
+    ...nextState,
+    day: { ...nextState.day, currentNominationId: null, votingOpen: false },
+  }
 }
 
 export function lockNomination(

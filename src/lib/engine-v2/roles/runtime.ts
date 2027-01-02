@@ -194,6 +194,14 @@ function resolveAllowedWhile(
   return base
 }
 
+export function hasUsedAbility(
+  state: EngineState,
+  playerId: string,
+  abilityId: string,
+): boolean {
+  return Boolean(state.abilityUsage[getAbilityUsageKey(playerId, abilityId)])
+}
+
 export function canUseAbility(
   state: EngineState,
   playerId: string,

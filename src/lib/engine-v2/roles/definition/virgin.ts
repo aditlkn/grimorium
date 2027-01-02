@@ -14,6 +14,10 @@ function isVirginSpent(value: unknown): boolean {
 export const virginRole: EngineRoleDefinition = {
   id: 'virgin',
   roleTeam: 'townsfolk',
+  getReminders: ({ player }) =>
+    isVirginSpent(player.notes?.[VIRGIN_SPENT_NOTE_KEY])
+      ? []
+      : [{ playerId: player.id, type: 'pure' }],
   getRoleTriggers: () => [
     {
       id: 'virgin:on-nomination',
@@ -22,6 +26,7 @@ export const virginRole: EngineRoleDefinition = {
         subject: 'any',
       },
       malfunctionPolicy: 'fail_closed',
+      allowedWhile: 'alive_only',
       when: ({ player }, occurrence) => {
         if (!occurrence.triggerEvent?.data) {
           return false

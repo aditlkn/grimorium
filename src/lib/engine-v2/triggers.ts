@@ -5,6 +5,7 @@ import {
 } from './effects'
 import { resolveEngineIntent } from './intents'
 import { hasWorkingAbility } from './roles/runtime'
+import { createEngineId } from './ids'
 import type { EngineState } from './state'
 import { removeModifier, updatePlayer } from './state'
 import type {
@@ -14,14 +15,12 @@ import type {
   TriggerSchedule,
 } from './types'
 
-let nextTriggerRegistrationId = 1
-
 export function registerTriggerAction(
   state: EngineState,
   registration: Omit<TriggerRegistration, 'id'>,
 ): EngineState {
   const record: TriggerRegistration = {
-    id: `trigger-registration-${nextTriggerRegistrationId++}`,
+    id: createEngineId('trigger-registration'),
     ...registration,
   }
 

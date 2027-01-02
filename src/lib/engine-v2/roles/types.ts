@@ -119,6 +119,13 @@ export type EngineRoleEntryTrigger = Omit<EngineRoleTrigger, 'event' | 'scope'> 
   scope?: Extract<EngineRoleTriggerScope, { subject: 'self' | 'any' }>
 }
 
+/** A reminder token on a player, for the Storyteller's Grimoire. */
+export type EngineReminder = {
+  playerId: string
+  type: string
+  data?: Record<string, unknown>
+}
+
 export type EngineRoleDefinition = {
   id: string
   roleTeam?: RoleTeam
@@ -128,6 +135,8 @@ export type EngineRoleDefinition = {
   abilityUsage?: AbilityUsagePolicy[]
   /** For a character whose own text says when their ability ends. */
   losesAbility?: (ctx: EngineRoleContext) => boolean
+  /** For reminders that come and go, such as who the Monk protects. */
+  getReminders?: (ctx: EngineRoleContext) => EngineReminder[]
   shouldQueueNightAction?: (ctx: EngineRoleContext) => boolean
   getDynamicAbilityOverrides?: (ctx: EngineRoleContext) => AbilityOverride[]
   getDynamicStatusEffects?: (ctx: EngineRoleContext) => TimedStatusEffect[]

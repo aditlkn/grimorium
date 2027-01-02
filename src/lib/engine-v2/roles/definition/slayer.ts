@@ -6,6 +6,7 @@ import {
   createAutomaticOutcomeNoticeIntent,
   createPlayerSelectionPromptIntent,
 } from '../../storyteller'
+import { hasUsedAbility } from '../runtime'
 import type { EngineRoleDefinition } from '../types'
 
 export const slayerRole: EngineRoleDefinition = {
@@ -22,6 +23,10 @@ export const slayerRole: EngineRoleDefinition = {
       malfunctionPolicy: 'fail_closed',
     },
   ],
+  getReminders: ({ state, player }) =>
+    hasUsedAbility(state, player.id, 'slay')
+      ? []
+      : [{ playerId: player.id, type: 'slayer_bullet' }],
   performAbility: ({ state, player }, action) => {
     const target =
       typeof action.targetPlayerId === 'string'

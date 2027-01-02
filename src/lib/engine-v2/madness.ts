@@ -1,3 +1,4 @@
+import { createEngineId } from './ids'
 import type { EngineState } from './state'
 import { resolveSpecialExecution } from './day'
 import { runLethalIntent } from './runLethalIntent'
@@ -8,12 +9,10 @@ import type {
   TriggerEvent,
 } from './types'
 
-let nextMadnessId = 1
-let nextPendingMadnessConsequenceId = 1
 
 export function createMadness(input: Omit<ActiveMadness, 'id'>): ActiveMadness {
   return {
-    id: `madness-${nextMadnessId++}`,
+    id: createEngineId('madness'),
     ...input,
   }
 }
@@ -58,7 +57,7 @@ export function addPendingMadnessConsequence(
   consequence: Omit<PendingMadnessConsequence, 'id'>,
 ): EngineState {
   const entry: PendingMadnessConsequence = {
-    id: `pending-madness-${nextPendingMadnessConsequenceId++}`,
+    id: createEngineId('pending-madness'),
     ...consequence,
   }
 

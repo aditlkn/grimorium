@@ -1,10 +1,19 @@
 import { getPlayer, setPlayerNote } from '../../state'
-import type { EngineRoleDefinition } from '../types'
+import type { EngineRoleContext, EngineRoleDefinition } from '../types'
 import { isRoleActive } from '../runtime'
 
 const MASTER_NOTE_KEY = 'butlerMaster'
 
 type Master = { playerId: string; nightSequence: number }
+
+/** Whoever the Butler has to vote with today, if anyone. */
+function getMasterId({ state, player }: EngineRoleContext): string | null {
+  const master = player.notes?.[MASTER_NOTE_KEY] as Master | undefined
+  return master?.nightSequence === state.nightSequence &&
+    isRoleActive(state, player.id)
+    ? master.playerId
+    : null
+}
 
 export const butlerRole: EngineRoleDefinition = {
   id: 'butler',
@@ -34,12 +43,14 @@ export const butlerRole: EngineRoleDefinition = {
       nightSequence: state.nightSequence,
     } satisfies Master)
   },
-  countsVote: ({ state, player }, { votes, ghostVotes }) => {
-    const master = player.notes?.[MASTER_NOTE_KEY] as Master | undefined
-    const isBound =
-      master?.nightSequence === state.nightSequence &&
-      isRoleActive(state, player.id)
-
-    return !isBound || [...votes, ...ghostVotes].includes(master.playerId)
+  getReminders: (ctx) => {
+    const masterId = getMasterId(ctx)
+    return masterId
+      ? [{ playerId: ctx.player.id, type: 'butler_master', data: { masterId } }]
+      : []
+  },
+  countsVote: (ctx, { votes, ghostVotes }) => {
+    const masterId = getMasterId(ctx)
+    return !masterId || [...votes, ...ghostVotes].includes(masterId)
   },
 }

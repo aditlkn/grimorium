@@ -575,7 +575,7 @@ export function getNextStep(game: Game): GameStep {
   return { type: 'day' }
 }
 
-function findLastEventIndex(game: Game, eventType: string): number {
+export function findLastEventIndex(game: Game, eventType: string): number {
   for (let i = game.history.length - 1; i >= 0; i--) {
     if (game.history[i].type === eventType) {
       return i
@@ -710,6 +710,46 @@ function getNightSystemSteps(game: Game, state: GameState): NightSystemStep[] {
   }
 
   return steps
+}
+
+/** Telling the evil players about each other, which isn't anyone's ability. */
+export function getNightSystemStatus(game: Game): NightRoleStatus[] {
+  const acted = new Map(
+    game.history
+      .slice(findLastEventIndex(game, 'night_started') + 1)
+      .filter(({ type }) => type === 'night_action' || type === 'night_skipped')
+      .map(({ type, data }) => [
+        getNightActionKey(
+          data.playerId as string,
+          data.roleId as string,
+          data.systemStepId as NightSystemStepId | undefined,
+        ),
+        type,
+      ]),
+  )
+
+  return getNightSystemSteps(game, getCurrentState(game)).map((step) => {
+    const actedType = acted.get(
+      getNightActionKey(step.playerId, step.roleId, step.systemStepId),
+    )
+    return {
+      roleId: step.roleId,
+      playerId: step.playerId,
+      playerName: step.playerName,
+      malfunctioning: false,
+      systemStepId: step.systemStepId,
+      dashboardKind: step.dashboardKind,
+      skippedReasonCode: step.skippedReasonCode,
+      status:
+        actedType === 'night_action'
+          ? 'done'
+          : actedType === 'night_skipped'
+            ? 'skipped'
+            : step.shouldRun
+              ? 'pending'
+              : 'skipped',
+    }
+  })
 }
 
 type NightQueueDirective = 'skip' | 'immediate' | 'immediate_force'
@@ -1380,7 +1420,7 @@ export type WinReasonCode =
   | 'mayor_peaceful_victory'
   | 'special_ability'
 
-type WinReasonDetails = {
+export type WinReasonDetails = {
   code: WinReasonCode
   sourceRoleId?: string
   sourceEffectType?: string
@@ -1511,9 +1551,13 @@ function inferWinReason(
   }
 }
 
-export function endGame(game: Game, winner: 'townsfolk' | 'demon'): Game {
+export function endGame(
+  game: Game,
+  winner: 'townsfolk' | 'demon',
+  reason?: WinReasonDetails,
+): Game {
   const state = getCurrentState(game)
-  const winReason = inferWinReason(state, game, winner)
+  const winReason = reason ?? inferWinReason(state, game, winner)
   trackEvent('game_finished', {
     winner,
     player_count: state.players.length,
@@ -1740,32 +1784,7 @@ export function getNightRolesStatus(game: Game): NightRoleStatus[] {
   const result: NightRoleStatus[] = []
   const insertedImmediate = new Set<string>()
 
-  for (const systemStep of getNightSystemSteps(game, state)) {
-    const key = getNightActionKey(
-      systemStep.playerId,
-      systemStep.roleId,
-      systemStep.systemStepId,
-    )
-    const actedType = actedNightActionKeys.get(key)
-
-    result.push({
-      roleId: systemStep.roleId,
-      playerId: systemStep.playerId,
-      playerName: systemStep.playerName,
-      malfunctioning: false,
-      systemStepId: systemStep.systemStepId,
-      dashboardKind: systemStep.dashboardKind,
-      skippedReasonCode: systemStep.skippedReasonCode,
-      status:
-        actedType === 'night_action'
-          ? 'done'
-          : actedType === 'night_skipped'
-            ? 'skipped'
-            : systemStep.shouldRun
-              ? 'pending'
-              : 'skipped',
-    })
-  }
+  result.push(...getNightSystemStatus(game))
 
   for (const key of queueDirectives.immediateKeys) {
     if (actedNightActionKeys.has(key) || queueDirectives.skipKeys.has(key)) {

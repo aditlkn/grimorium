@@ -9,6 +9,7 @@ import {
 } from './day'
 import { revivePlayer } from './revive'
 import { runLethalIntent } from './runLethalIntent'
+import { createEngineId } from './ids'
 import type { EngineState } from './state'
 import { addStorytellerNotice, queueInformation, requestStorytellerChoice } from './state'
 import { changePlayerAlignment, gainAbility, changePlayerRole, swapPlayerRoles } from './transformations'
@@ -25,12 +26,6 @@ import type {
   TimedStatusEffect,
 } from './types'
 
-let nextIntentId = 1
-
-function createIntentId(prefix: string): string {
-  return `${prefix}-${nextIntentId++}`
-}
-
 export function createLethalIntent(input: {
   kind: LethalIntentKind
   sourcePlayerId?: string
@@ -42,7 +37,7 @@ export function createLethalIntent(input: {
   tags?: string[]
 }): LethalIntent {
   return {
-    id: createIntentId('lethal'),
+    id: createEngineId('lethal'),
     ...input,
   }
 }
@@ -57,7 +52,7 @@ export function createTimedStatusIntent(input: {
   expiresAt?: ScheduledStatusEffect['expiresAt']
 }): EngineIntent {
   return {
-    id: createIntentId('status'),
+    id: createEngineId('status'),
     kind: 'apply_status',
     effect: createTimedStatusEffect({
       type: input.type,
@@ -75,11 +70,11 @@ export function createStorytellerNoticeIntent(
   notice: Omit<StorytellerNotice, 'id'> & { id?: string },
 ): EngineIntent {
   return {
-    id: notice.id ?? createIntentId('storyteller-notice'),
+    id: notice.id ?? createEngineId('storyteller-notice'),
     kind: 'storyteller_notice',
     notice: {
       ...notice,
-      id: notice.id ?? createIntentId('notice'),
+      id: notice.id ?? createEngineId('notice'),
     },
   }
 }
@@ -88,11 +83,11 @@ export function createStorytellerChoiceIntent(
   choice: Omit<StorytellerChoice, 'id' | 'kind'> & { id?: string },
 ): EngineIntent {
   return {
-    id: choice.id ?? createIntentId('storyteller-choice'),
+    id: choice.id ?? createEngineId('storyteller-choice'),
     kind: 'storyteller_choice',
     choice: {
       ...choice,
-      id: choice.id ?? createIntentId('choice'),
+      id: choice.id ?? createEngineId('choice'),
       kind: 'player_selection',
     },
   }
@@ -102,11 +97,11 @@ export function createRoleSelectionChoiceIntent(
   choice: Omit<StorytellerChoice, 'id' | 'kind'> & { id?: string },
 ): EngineIntent {
   return {
-    id: choice.id ?? createIntentId('storyteller-role-choice'),
+    id: choice.id ?? createEngineId('storyteller-role-choice'),
     kind: 'storyteller_choice',
     choice: {
       ...choice,
-      id: choice.id ?? createIntentId('role-choice'),
+      id: choice.id ?? createEngineId('role-choice'),
       kind: 'role_selection',
     },
   }
@@ -116,11 +111,11 @@ export function createBooleanSelectionChoiceIntent(
   choice: Omit<StorytellerChoice, 'id' | 'kind'> & { id?: string },
 ): EngineIntent {
   return {
-    id: choice.id ?? createIntentId('storyteller-boolean-choice'),
+    id: choice.id ?? createEngineId('storyteller-boolean-choice'),
     kind: 'storyteller_choice',
     choice: {
       ...choice,
-      id: choice.id ?? createIntentId('boolean-choice'),
+      id: choice.id ?? createEngineId('boolean-choice'),
       kind: 'boolean_selection',
     },
   }
@@ -130,11 +125,11 @@ export function createNumberSelectionChoiceIntent(
   choice: Omit<StorytellerChoice, 'id' | 'kind'> & { id?: string },
 ): EngineIntent {
   return {
-    id: choice.id ?? createIntentId('storyteller-number-choice'),
+    id: choice.id ?? createEngineId('storyteller-number-choice'),
     kind: 'storyteller_choice',
     choice: {
       ...choice,
-      id: choice.id ?? createIntentId('number-choice'),
+      id: choice.id ?? createEngineId('number-choice'),
       kind: 'number_selection',
     },
   }
@@ -144,11 +139,11 @@ export function createInformationIntent(
   packet: Omit<InformationPacket, 'id'> & { id?: string },
 ): EngineIntent {
   return {
-    id: packet.id ?? createIntentId('information'),
+    id: packet.id ?? createEngineId('information'),
     kind: 'information',
     packet: {
       ...packet,
-      id: packet.id ?? createIntentId('packet'),
+      id: packet.id ?? createEngineId('packet'),
     },
   }
 }
@@ -158,7 +153,7 @@ export function createDayStartNominationIntent(input: {
   nomineeId: string
 }): EngineIntent {
   return {
-    id: createIntentId('day-start-nomination'),
+    id: createEngineId('day-start-nomination'),
     kind: 'day_start_nomination',
     ...input,
   }
@@ -168,7 +163,7 @@ export function createDayLockNominationIntent(input: {
   nominationId: string
 }): EngineIntent {
   return {
-    id: createIntentId('day-lock-nomination'),
+    id: createEngineId('day-lock-nomination'),
     kind: 'day_lock_nomination',
     ...input,
   }
@@ -178,7 +173,7 @@ export function createDayOpenVoteIntent(input: {
   nominationId: string
 }): EngineIntent {
   return {
-    id: createIntentId('day-open-vote'),
+    id: createEngineId('day-open-vote'),
     kind: 'day_open_vote',
     ...input,
   }
@@ -189,7 +184,7 @@ export function createDayCastVoteIntent(input: {
   voterId: string
 }): EngineIntent {
   return {
-    id: createIntentId('day-cast-vote'),
+    id: createEngineId('day-cast-vote'),
     kind: 'day_cast_vote',
     ...input,
   }
@@ -199,7 +194,7 @@ export function createDayCloseVoteIntent(input: {
   nominationId: string
 }): EngineIntent {
   return {
-    id: createIntentId('day-close-vote'),
+    id: createEngineId('day-close-vote'),
     kind: 'day_close_vote',
     ...input,
   }
@@ -209,7 +204,7 @@ export function createDayResolveExecutionIntent(input?: {
   reason?: string
 }): EngineIntent {
   return {
-    id: createIntentId('day-resolve-execution'),
+    id: createEngineId('day-resolve-execution'),
     kind: 'day_resolve_execution',
     reason: input?.reason,
   }
@@ -224,7 +219,7 @@ export function createReviveIntent(input: {
   clearTargetModifiers?: boolean
 }): EngineIntent {
   return {
-    id: createIntentId('revive'),
+    id: createEngineId('revive'),
     kind: 'revive',
     ...input,
   }
@@ -236,7 +231,7 @@ export function createRoleChangeIntent(input: {
   reason?: string
 }): EngineIntent {
   return {
-    id: createIntentId('change-role'),
+    id: createEngineId('change-role'),
     kind: 'change_role',
     ...input,
   }
@@ -248,7 +243,7 @@ export function createAlignmentChangeIntent(input: {
   reason?: string
 }): EngineIntent {
   return {
-    id: createIntentId('change-alignment'),
+    id: createEngineId('change-alignment'),
     kind: 'change_alignment',
     ...input,
   }
@@ -260,7 +255,7 @@ export function createRoleSwapIntent(input: {
   reason?: string
 }): EngineIntent {
   return {
-    id: createIntentId('swap-roles'),
+    id: createEngineId('swap-roles'),
     kind: 'swap_roles',
     ...input,
   }

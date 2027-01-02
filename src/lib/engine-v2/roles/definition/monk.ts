@@ -16,6 +16,20 @@ export const monkRole: EngineRoleDefinition = {
       malfunctionPolicy: 'fail_closed',
     },
   ],
+  getReminders: ({ state, player }) =>
+    state.activeModifiers.flatMap((modifier) =>
+      modifier.kind === 'attack_protection' &&
+      modifier.sourcePlayerId === player.id &&
+      modifier.targetPlayerId
+        ? [
+            {
+              playerId: modifier.targetPlayerId,
+              type: 'safe',
+              data: { source: 'monk' },
+            },
+          ]
+        : [],
+    ),
   performAbility: ({ state, player }, action): EngineState => {
     if (action.kind !== 'protect' || typeof action.targetPlayerId !== 'string') {
       return state

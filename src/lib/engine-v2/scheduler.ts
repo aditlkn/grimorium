@@ -6,14 +6,13 @@ import { processRoleTriggerEvent } from './roleTriggers'
 import { resolveLethalIntent } from './resolution'
 import { createEmptyDayState, type EngineState } from './state'
 import { releaseTriggerRegistrations } from './triggers'
+import { createEngineId } from './ids'
 import type {
   EngineEvent,
   EnginePhase,
   ScheduledLethalIntent,
   TriggerEvent,
 } from './types'
-
-let nextScheduledIntentId = 1
 
 function isNightPhase(phase: EnginePhase): boolean {
   return phase === 'first_night' || phase === 'other_night'
@@ -24,7 +23,7 @@ export function scheduleLethalIntent(
   scheduledIntent: Omit<ScheduledLethalIntent, 'id'>,
 ): EngineState {
   const record: ScheduledLethalIntent = {
-    id: `scheduled-intent-${nextScheduledIntentId++}`,
+    id: createEngineId('scheduled-intent'),
     ...scheduledIntent,
   }
 

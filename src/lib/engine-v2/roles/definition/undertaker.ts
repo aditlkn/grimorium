@@ -35,13 +35,25 @@ function getTrackedExecution(
   return { executedPlayerId, executedRoleId }
 }
 
+/** Someone already dead can be executed, but the Undertaker learns nothing. */
+function diedToday(state: EngineState, playerId: string): boolean {
+  return state.events.some(
+    (event) =>
+      event.type === 'intent_resolved' &&
+      event.intent.kind === 'execute' &&
+      event.intent.targetPlayerId === playerId &&
+      event.outcome.kind === 'dead',
+  )
+}
+
 function initializeTrackedExecutionFromDayState(
   state: EngineState,
   playerId: string,
 ): EngineState {
   if (
     state.day.execution.status !== 'resolved' ||
-    typeof state.day.execution.executedPlayerId !== 'string'
+    typeof state.day.execution.executedPlayerId !== 'string' ||
+    !diedToday(state, state.day.execution.executedPlayerId)
   ) {
     let nextState = clearPlayerNote(state, playerId, EXECUTED_PLAYER_NOTE_KEY)
     nextState = clearPlayerNote(nextState, playerId, EXECUTED_ROLE_NOTE_KEY)
@@ -189,7 +201,8 @@ export const undertakerRole: EngineRoleDefinition = {
       id: `${player.id}:undertaker-track-execution`,
       event: 'onExecutionResolved',
       scope: { subject: 'any' },
-      when: (_ctx, occurrence) => occurrence.subject.kind === 'player',
+      when: ({ state }, { subject }) =>
+        subject.kind === 'player' && diedToday(state, subject.playerId),
       handle: ({ state, player: currentPlayer }, occurrence) => {
         if (occurrence.subject.kind !== 'player') {
           return state

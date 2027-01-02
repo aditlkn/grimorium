@@ -1,12 +1,10 @@
 import type { EngineEvent, EnginePhase, ScheduledStatusEffect, TimedStatusEffect, TriggerEvent } from './types'
+import { createEngineId } from './ids'
 import type { EngineState } from './state'
-
-let nextScheduledEffectId = 1
-let nextEffectId = 1
 
 export function createTimedStatusEffect(input: Omit<TimedStatusEffect, 'id'>): TimedStatusEffect {
   return {
-    id: `status-effect-${nextEffectId++}`,
+    id: createEngineId('status-effect'),
     ...input,
   }
 }
@@ -16,7 +14,7 @@ export function scheduleStatusEffect(
   scheduledEffect: Omit<ScheduledStatusEffect, 'id'>,
 ): EngineState {
   const record: ScheduledStatusEffect = {
-    id: `scheduled-effect-${nextScheduledEffectId++}`,
+    id: createEngineId('scheduled-effect'),
     ...scheduledEffect,
   }
 
