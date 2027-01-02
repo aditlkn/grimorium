@@ -68,6 +68,7 @@ const definition: RoleDefinition = {
           title={roleT.configureTitle}
           description={roleT.configureDescription}
           value={shownDistance}
+          trueValue={actualDistance}
           min={0}
           max={Math.max(12, state.players.length)}
           confirmLabel={roleT.configureConfirm}
