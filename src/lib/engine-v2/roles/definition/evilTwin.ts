@@ -80,6 +80,8 @@ export const evilTwinRole: EngineRoleDefinition = {
     {
       id: `${player.id}:evil-twin-execution-outcome`,
       event: 'onPlayerExecuted',
+      allowedWhile: 'alive_only',
+      malfunctionPolicy: 'fail_closed',
       scope: { subject: 'any' },
       when: ({ player: currentPlayer }, occurrence) => {
         if (occurrence.subject.kind !== 'player') {
