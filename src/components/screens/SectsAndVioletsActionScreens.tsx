@@ -307,6 +307,8 @@ type StorytellerNumberScreenProps = {
   title: string
   description: string
   value: number
+  /** The real answer, which can't be shown while the Vortox lives. */
+  trueValue?: number
   min?: number
   max?: number
   confirmLabel: string
@@ -322,6 +324,7 @@ export function StorytellerNumberScreen({
   title,
   description,
   value,
+  trueValue,
   min = 0,
   max = 12,
   confirmLabel,
@@ -396,7 +399,13 @@ export function StorytellerNumberScreen({
       </div>
 
       <ScreenFooter borderColor='border-indigo-500/30'>
-        <Button onClick={onConfirm} fullWidth size='lg' variant='primary'>
+        <Button
+          onClick={onConfirm}
+          disabled={falseInfoMode === 'vortox' && value === trueValue}
+          fullWidth
+          size='lg'
+          variant='primary'
+        >
           <Icon name={icon} size='md' className='mr-2' />
           {confirmLabel}
         </Button>

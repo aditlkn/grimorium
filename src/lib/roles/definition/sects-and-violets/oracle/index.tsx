@@ -88,6 +88,7 @@ const definition: RoleDefinition = {
           title={roleT.configureTitle}
           description={roleT.configureDescription}
           value={shownCount}
+          trueValue={actualCount}
           min={0}
           max={state.players.length}
           confirmLabel={roleT.configureConfirm}
