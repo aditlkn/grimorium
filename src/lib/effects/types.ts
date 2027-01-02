@@ -155,6 +155,10 @@ export type EffectDefinition = {
   // Used for reactive behaviors like role change reveals
   nightFollowUps?: NightFollowUpDefinition[]
 
+  // Whether good can't win for now because of this effect. Not asked while
+  // the player with it is drunk or poisoned.
+  blocksGoodWin?: (player: PlayerState, state: GameState) => boolean
+
   // Win conditions this effect contributes
   winConditions?: WinConditionCheck[]
 

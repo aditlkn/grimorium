@@ -1,5 +1,7 @@
 import { EffectDefinition } from '../../types'
 import { WinConditionCheck } from '../../../pipeline/types'
+import { getCurrentRoleId } from '../../../identity'
+import { isAlive } from '../../../types'
 import { registerEffectTranslations } from '../../../i18n'
 
 import en from './i18n/en'
@@ -38,6 +40,12 @@ const definition: EffectDefinition = {
             line: instance.data.isEvilTwin ? 'tokenLineEvil' : 'tokenLine',
           }
         : null,
+  },
+  blocksGoodWin: (player, state) => {
+    if (getCurrentRoleId(player) !== 'evil_twin' || !isAlive(player)) return false
+    const { counterpartId } =
+      player.effects.find((effect) => effect.type === 'evil_twin_link')?.data ?? {}
+    return state.players.some((p) => p.id === counterpartId && isAlive(p))
   },
   winConditions: [evilTwinWinCondition],
 }

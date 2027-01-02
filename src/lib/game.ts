@@ -33,6 +33,7 @@ import {
   resolveIntent,
   applyPipelineChanges,
   checkDynamicWinConditions,
+  isGoodWinBlocked,
 } from './pipeline'
 import {
   canWakeAtNight,
@@ -1337,8 +1338,8 @@ export function checkWinCondition(
     (p) => getCurrentRoleTeam(p) === 'demon',
   )
 
-  // Good wins if all demons are dead
-  if (aliveDemons.length === 0) {
+  // Good wins if all demons are dead, unless something holds good back
+  if (aliveDemons.length === 0 && !isGoodWinBlocked(state)) {
     return 'townsfolk'
   }
 
