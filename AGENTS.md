@@ -1137,7 +1137,7 @@ screens/   → Full screens: GameScreen, RoleRevelationScreen, SetupActionsScree
 
 ### Picking Players
 
-`PlayerPickerList` shows characters and effects to the storyteller. Inside a `PlayerFacingScreen` it hides them by itself, leaving names and who was dead before tonight (`getPubliclyDead()`).
+`PlayerPickerList` shows characters and effects to the storyteller. Inside a `PlayerFacingScreen` it hides them by itself, leaving names and who was dead before tonight (`getPubliclyDead()`). `RolePickerGrid` hides who holds each character in the same way.
 
 Any button in a `PlayerFacingScreen` that leads back to the storyteller must be a `HandbackButton`, whatever the player chose.
 

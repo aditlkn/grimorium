@@ -13,6 +13,7 @@ import { Icon } from '../atoms'
 import { IconName } from '../atoms/icon'
 import { filterVisibleEffects, isShownMarker } from '../items/PlayerRoleIcon'
 import { cn } from '../../lib/utils'
+import { useHandback } from '../context/PlayerFacingContext'
 
 const TEAM_ORDER: TeamId[] = ['townsfolk', 'outsider', 'minion', 'demon']
 
@@ -55,6 +56,7 @@ export function RolePickerGrid({
   colorMode = 'team',
 }: RolePickerGridProps) {
   const { t, language } = useI18n()
+  const { isPlayerFacing } = useHandback()
 
   // Group roles by team
   const rolesByTeam = useMemo(() => {
@@ -126,7 +128,10 @@ export function RolePickerGrid({
               {teamRoles.map((role) => {
                 const isSelected = selected.includes(role.id)
                 const isDisabled = !isSelected && isAtMax
-                const assignedPlayers = playersByRole.get(role.id) ?? []
+                // Who holds a character is for the Storyteller only.
+                const assignedPlayers = isPlayerFacing
+                  ? []
+                  : (playersByRole.get(role.id) ?? [])
                 const desc = getRoleDescription(role.id)
 
                 // Determine colors based on colorMode
