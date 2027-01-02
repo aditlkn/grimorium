@@ -10,6 +10,8 @@ const es = {
   setupTitle: 'Elige al Gemelo Bueno',
   setupDescription: 'Selecciona al jugador bueno enlazado con el Gemelo Malvado.',
   setupConfirm: 'Enlazar gemelos',
+  twinTitle: 'Elige al Gemelo',
+  twinDescription: 'Selecciona a un jugador del bando contrario al nuevo Gemelo Malvado.',
 } as const
 
 export default es

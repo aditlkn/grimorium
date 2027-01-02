@@ -38,6 +38,7 @@ import WitchCurse from './definition/witch-curse'
 import CerenovusMadness from './definition/cerenovus-madness'
 import EvilTwinLink from './definition/evil-twin-link'
 import EvilTwinRevealPending from './definition/evil-twin-reveal-pending'
+import EvilTwinUnpaired from './definition/evil-twin-unpaired'
 import FangGuJump from './definition/fang-gu-jump'
 import VigormortisDemon from './definition/vigormortis-demon'
 import VigormortisKilled from './definition/vigormortis-killed'
@@ -77,6 +78,7 @@ export const EFFECTS: Record<EffectId, EffectDefinition> = {
   cerenovus_madness: CerenovusMadness,
   evil_twin_link: EvilTwinLink,
   evil_twin_reveal_pending: EvilTwinRevealPending,
+  evil_twin_unpaired: EvilTwinUnpaired,
   fang_gu_jump: FangGuJump,
   vigormortis_demon: VigormortisDemon,
   vigormortis_killed: VigormortisKilled,

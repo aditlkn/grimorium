@@ -19,6 +19,7 @@ const CUSTOM_UI_EFFECT_TYPES = new Set<string>([
   'barber_trigger',
   'sweetheart_pending',
   'sage_pending',
+  'evil_twin_unpaired',
   'klutz_choice_pending',
   'mutant_execution',
   'barber_swap_pending',
