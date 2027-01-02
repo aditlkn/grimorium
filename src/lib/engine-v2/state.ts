@@ -30,6 +30,8 @@ import { resolveSpecialExecution } from './day'
 export type EngineState = {
   phase: EnginePhase
   nightSequence: number
+  /** The characters on the script. Null means any character. */
+  scriptRoleIds: string[] | null
   day: DayState
   gameOutcome: GameOutcomeState
   players: EnginePlayer[]
@@ -132,10 +134,12 @@ export function createActiveGameOutcomeState(): GameOutcomeState {
 export function createEngineState(
   players: EnginePlayer[],
   phase: EnginePhase = 'other_night',
+  scriptRoleIds: string[] | null = null,
 ): EngineState {
   return {
     phase,
     nightSequence: 0,
+    scriptRoleIds,
     day: createEmptyDayState(),
     gameOutcome: createActiveGameOutcomeState(),
     players,
