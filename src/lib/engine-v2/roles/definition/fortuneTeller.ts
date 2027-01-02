@@ -1,3 +1,6 @@
+import type { EngineState } from '../../state'
+import { createPlayerSelectionPromptIntent } from '../../storyteller'
+import type { EnginePlayer } from '../../types'
 import {
   arbitraryBooleanPolicy,
   createInformationFlow,
@@ -6,6 +9,34 @@ import {
 import { getResolvedRoleTeam } from '../../roleHelpers'
 import { getPlayer, isPlayerTrulyAlive } from '../../state'
 import type { EngineRoleDefinition } from '../types'
+
+const RED_HERRING_NOTE_KEY = 'fortuneTellerRedHerring'
+
+function askForRedHerring(state: EngineState, player: EnginePlayer) {
+  const goodPlayers = state.players.filter(
+    ({ alignment }) => alignment === 'good',
+  )
+
+  return createPlayerSelectionPromptIntent({
+    id: `fortune_teller:${player.id}:red-herring`,
+    resolutionMode: 'choice_required',
+    title: 'Choose the red herring',
+    message: `Choose the good player who registers as a Demon to ${player.name}.`,
+    sourcePlayerId: player.id,
+    sourceRoleId: 'fortune_teller',
+    candidatePlayerIds: goodPlayers.map(({ id }) => id),
+    candidateLabels: Object.fromEntries(
+      goodPlayers.map(({ id, name }) => [id, name]),
+    ),
+    onResolve: [
+      {
+        kind: 'set_note_selected_player',
+        playerId: player.id,
+        key: RED_HERRING_NOTE_KEY,
+      },
+    ],
+  })
+}
 
 export const fortuneTellerRole: EngineRoleDefinition = {
   id: 'fortune_teller',
@@ -18,6 +49,23 @@ export const fortuneTellerRole: EngineRoleDefinition = {
       consumeWhen: 'on_attempt',
       allowedWhile: 'alive_only',
       malfunctionPolicy: 'storyteller_constrained_falsehood',
+    },
+  ],
+  getPhaseTriggers: ({ player }) => [
+    {
+      id: `${player.id}:fortune-teller-red-herring`,
+      phases: ['first_night'],
+      when: (ctx) => !ctx.player.notes?.[RED_HERRING_NOTE_KEY],
+      handle: (ctx) => askForRedHerring(ctx.state, ctx.player),
+    },
+  ],
+  getRoleEntryTriggers: ({ player }) => [
+    {
+      id: `${player.id}:fortune-teller-entered`,
+      when: (_ctx, { engineEvent }) =>
+        engineEvent?.type === 'player_role_changed' &&
+        engineEvent.newRoleId === 'fortune_teller',
+      handle: (ctx) => askForRedHerring(ctx.state, ctx.player),
     },
   ],
   performAbility: ({ state, player }, action) => {
@@ -39,7 +87,10 @@ export const fortuneTellerRole: EngineRoleDefinition = {
       return state
     }
 
+    const redHerringId = player.notes?.[RED_HERRING_NOTE_KEY]
     const seesDemon =
+      first.id === redHerringId ||
+      second.id === redHerringId ||
       getResolvedRoleTeam(first.roleId) === 'demon' ||
       getResolvedRoleTeam(second.roleId) === 'demon'
 
