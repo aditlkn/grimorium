@@ -40,6 +40,31 @@ function endLostPoison(state: GameState): GameState {
   }
 }
 
+/** The Witch's curse ends when they lose their ability. */
+function endLostCurses(state: GameState): GameState {
+  const isFinalThree = state.players.filter(isAlive).length <= 3
+  const isLost = (effect: PlayerState['effects'][number]) => {
+    if (effect.type !== 'witch_curse') return false
+    const witch = state.players.find((p) => p.id === effect.data?.witchId)
+    return (
+      !!witch &&
+      (isFinalThree ||
+        getCurrentRoleId(witch) !== 'witch' ||
+        isMalfunctioning(witch) ||
+        !keepsAbility(state, witch))
+    )
+  }
+  if (!state.players.some((player) => player.effects.some(isLost))) return state
+
+  return {
+    ...state,
+    players: state.players.map((player) => ({
+      ...player,
+      effects: player.effects.filter((effect) => !isLost(effect)),
+    })),
+  }
+}
+
 function stripDerivedEffects(player: PlayerState): PlayerState {
   return {
     ...player,
@@ -254,9 +279,9 @@ export function syncDerivedEffects(currentState: GameState): GameState {
     })
   }
 
-  if (Object.keys(additions).length === 0) return cleanState
+  if (Object.keys(additions).length === 0) return endLostCurses(cleanState)
 
-  return {
+  return endLostCurses({
     ...cleanState,
     players: cleanPlayers.map((player) => ({
       ...player,
@@ -271,5 +296,5 @@ export function syncDerivedEffects(currentState: GameState): GameState {
         })),
       ],
     })),
-  }
+  })
 }
