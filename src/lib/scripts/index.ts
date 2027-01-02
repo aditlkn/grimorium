@@ -278,11 +278,13 @@ export function applyDistributionModifiers(
 
   for (const modifier of modifiers) {
     if (!modifier) continue
-    for (const [teamId, delta] of Object.entries(modifier)) {
-      result[teamId as TeamId] = Math.max(
-        0,
-        result[teamId as TeamId] + delta,
-      )
+    // A team can't lose more than it has, and nobody is added in their place.
+    let missing = 0
+    const changes = Object.entries(modifier) as [TeamId, number][]
+    for (const [teamId, delta] of changes.sort(([, a], [, b]) => a - b)) {
+      const wanted = result[teamId] + (delta > 0 ? delta - missing : delta)
+      result[teamId] = Math.max(0, wanted)
+      missing = delta > 0 ? 0 : missing + result[teamId] - wanted
     }
   }
 
