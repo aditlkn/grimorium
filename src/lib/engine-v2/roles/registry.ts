@@ -24,6 +24,7 @@ import { mathematicianRole } from './definition/mathematician'
 import { mayorRole } from './definition/mayor'
 import { monkRole } from './definition/monk'
 import { mutantRole } from './definition/mutant'
+import { noDashiiRole } from './definition/noDashii'
 import { oracleRole } from './definition/oracle'
 import { philosopherRole } from './definition/philosopher'
 import { pitHagRole } from './definition/pitHag'
@@ -69,6 +70,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [mayorRole.id]: mayorRole,
   [monkRole.id]: monkRole,
   [mutantRole.id]: mutantRole,
+  [noDashiiRole.id]: noDashiiRole,
   [oracleRole.id]: oracleRole,
   [philosopherRole.id]: philosopherRole,
   [pitHagRole.id]: pitHagRole,
