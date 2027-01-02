@@ -1,6 +1,7 @@
 import type { EngineRoleDefinition } from './types'
 import { assassinRole } from './definition/assassin'
 import { artistRole } from './definition/artist'
+import { barberRole } from './definition/barber'
 import { cerenovusRole } from './definition/cerenovus'
 import { clockmakerRole } from './definition/clockmaker'
 import { chefRole } from './definition/chef'
@@ -39,6 +40,7 @@ import { zombuulRole } from './definition/zombuul'
 const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [assassinRole.id]: assassinRole,
   [artistRole.id]: artistRole,
+  [barberRole.id]: barberRole,
   [cerenovusRole.id]: cerenovusRole,
   [chefRole.id]: chefRole,
   [clockmakerRole.id]: clockmakerRole,
