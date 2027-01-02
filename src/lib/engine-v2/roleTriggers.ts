@@ -1,6 +1,7 @@
 import type { EngineEvent, TriggerEvent } from './types'
 import type { EngineState } from './state'
 import { getPlayer } from './state'
+import { getActingPlayers } from './roles/gained'
 import { getEngineRoleDefinition } from './roles/registry'
 import { applyEngineRoleResult, isPlayerMalfunctioning } from './roles/runtime'
 import type {
@@ -307,6 +308,27 @@ function toOccurrenceFromEngineEvent(
     }
   }
 
+  if (event.type === 'ability_gained') {
+    // To the gained character, this is the same as becoming it.
+    const player = getPlayer(state, event.playerId)
+    return {
+      name: 'onRoleEntered',
+      engineEvent: {
+        type: 'player_role_changed',
+        playerId: event.playerId,
+        previousRoleId: player?.roleId ?? '',
+        newRoleId: event.roleId,
+      },
+      subject: {
+        kind: 'player',
+        playerId: event.playerId,
+        roleId: event.roleId,
+        alignment: player?.alignment,
+        phase: state.phase,
+      },
+    }
+  }
+
   if (event.type === 'player_revived') {
     const player = getPlayer(state, event.playerId)
     return {
@@ -423,7 +445,7 @@ function applyOccurrence(
 ): EngineState {
   let nextState = state
 
-  for (const player of nextState.players) {
+  for (const player of nextState.players.flatMap(getActingPlayers)) {
     const definition = getEngineRoleDefinition(player.roleId)
     if (
       !definition?.getPhaseTriggers &&
