@@ -300,6 +300,16 @@ export function applySetupAction(
 // GAME FLOW
 // ============================================================================
 
+/** Where each character comes in tonight's order. */
+function getWakeOrderIndex(game: Game, state: GameState): Map<string, number> {
+  const script = getScriptForGame(game)
+  const wakeOrder =
+    state.round <= 1
+      ? getRuntimeWakeRoleIds(script?.wakeOrder.firstNight ?? [])
+      : getRuntimeWakeRoleIds(script?.wakeOrder.otherNights ?? [])
+  return new Map(wakeOrder.map((roleId, index) => [roleId, index]))
+}
+
 /**
  * Build a player-centric list of all players with night roles, sorted by the
  * active script's wake order. When multiple players share the same role, they
@@ -312,14 +322,7 @@ function getPlayersWithNightRoles(
   game: Game,
   state: GameState,
 ): { player: PlayerState; role: RoleDefinition }[] {
-  const script = getScriptForGame(game)
-  const wakeOrder =
-    state.round <= 1
-      ? getRuntimeWakeRoleIds(script?.wakeOrder.firstNight ?? [])
-      : getRuntimeWakeRoleIds(script?.wakeOrder.otherNights ?? [])
-  const wakeOrderIndex = new Map(
-    wakeOrder.map((roleId, index) => [roleId, index]),
-  )
+  const wakeOrderIndex = getWakeOrderIndex(game, state)
   const ordered: Array<{
     player: PlayerState
     role: RoleDefinition
@@ -752,7 +755,33 @@ function getResolvedNightQueueDirectives(
   const immediateOrder: string[] = []
   const forceImmediateKeys = new Set<string>()
 
+  const wakeOrderIndex = getWakeOrderIndex(game, getCurrentState(game))
+  let latestTurn = -1
+
   for (const entry of game.history.slice(nightStartIndex + 1)) {
+    if (
+      (entry.type === 'night_action' || entry.type === 'night_skipped') &&
+      !entry.data.systemStepId
+    ) {
+      latestTurn = Math.max(
+        latestTurn,
+        wakeOrderIndex.get(entry.data.roleId as string) ?? -1,
+      )
+    }
+
+    // A character whose turn has passed tonight waits for the next night,
+    // unless the change itself says otherwise in a directive after this.
+    if (entry.type === 'role_changed') {
+      const newRoleId = entry.data.toRole as string
+      const turn = wakeOrderIndex.get(newRoleId)
+      if (turn !== undefined && turn <= latestTurn) {
+        directives.set(
+          getNightActionKey(entry.data.playerId as string, newRoleId),
+          'skip',
+        )
+      }
+    }
+
     if (entry.type !== 'night_queue_directive') continue
 
     const playerId = entry.data.playerId as string | undefined
