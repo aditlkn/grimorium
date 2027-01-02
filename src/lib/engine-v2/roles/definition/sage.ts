@@ -1,6 +1,8 @@
 import { createStorytellerChoiceIntent } from '../../intents'
 import { getPlayer, type EngineState } from '../../state'
 import { playerHasMalfunction } from './constrainedStorytellerInfo'
+import { isDemonRoleId } from '../../roleMetadata'
+import { mustLearnFalseInformation } from '../runtime'
 import type { EngineRoleDefinition } from '../types'
 
 function getPairChoiceLabels(
@@ -43,11 +45,16 @@ function createSagePairChoice(
   sourceRoleId: string,
   actualDemonPlayerId: string,
 ) {
+  const mustBeFalse = mustLearnFalseInformation(state, playerId)
   const visibleCandidates = state.players
-    .filter((candidate) => candidate.id !== playerId)
+    .filter(
+      (candidate) =>
+        candidate.id !== playerId &&
+        !(mustBeFalse && isDemonRoleId(candidate.roleId)),
+    )
     .map((candidate) => candidate.id)
 
-  const malfunctioning = playerHasMalfunction(state, playerId)
+  const malfunctioning = mustBeFalse || playerHasMalfunction(state, playerId)
   const candidatePairIds = malfunctioning
     ? getPairIds(visibleCandidates)
     : visibleCandidates
@@ -63,7 +70,9 @@ function createSagePairChoice(
     resolutionMode: 'choice_required',
     title: malfunctioning ? 'Choose Sage shown players' : 'Choose Sage decoy player',
     message: malfunctioning
-      ? 'This ability is malfunctioning. Choose any two players to show.'
+      ? mustBeFalse
+        ? 'This must be false. Choose any two players to show. The Demon is left out.'
+        : 'This ability is malfunctioning. Choose any two players to show.'
       : 'Choose the decoy player to show alongside the Demon.',
     sourcePlayerId: playerId,
     sourceRoleId,
