@@ -445,6 +445,16 @@ function applyOccurrence(
       }
 
       if (
+        trigger.allowedWhile === 'alive_only' &&
+        nextState.players.some(
+          ({ id, life }) =>
+            id === player.id && life.projection.trueState === 'dead',
+        )
+      ) {
+        continue
+      }
+
+      if (
         trigger.malfunctionPolicy === 'fail_closed' &&
         isPlayerMalfunctioning(nextState, player.id)
       ) {
