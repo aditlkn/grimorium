@@ -20,6 +20,7 @@ import { monkRole } from './definition/monk'
 import { mutantRole } from './definition/mutant'
 import { oracleRole } from './definition/oracle'
 import { pitHagRole } from './definition/pitHag'
+import { poisonerRole } from './definition/poisoner'
 import { professorRole } from './definition/professor'
 import { ravenkeeperRole } from './definition/ravenkeeper'
 import { sageRole } from './definition/sage'
@@ -58,6 +59,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [mutantRole.id]: mutantRole,
   [oracleRole.id]: oracleRole,
   [pitHagRole.id]: pitHagRole,
+  [poisonerRole.id]: poisonerRole,
   [professorRole.id]: professorRole,
   [ravenkeeperRole.id]: ravenkeeperRole,
   [sageRole.id]: sageRole,
