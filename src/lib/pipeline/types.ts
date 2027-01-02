@@ -63,6 +63,11 @@ export type HandlerResult =
 export type IntentHandler = {
   intentType: Intent['type'] | Intent['type'][]
   priority: number
+  /**
+   * Runs even while the player with the effect is drunk or poisoned. For
+   * effects that aren't that player's own ability, or still need a wake.
+   */
+  ignoresMalfunction?: boolean
   appliesTo: (
     intent: Intent,
     effectPlayer: PlayerState,
