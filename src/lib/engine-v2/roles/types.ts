@@ -145,6 +145,8 @@ export type EngineRoleDefinition = {
   becomesNextDemon?: (ctx: EngineRoleContext) => boolean
   getRoleEntryTriggers?: (ctx: EngineRoleContext) => EngineRoleEntryTrigger[]
   getRoleTriggers?: (ctx: EngineRoleContext) => EngineRoleTrigger[]
+  /** While true, Townsfolk abilities give false information. */
+  forcesFalseInformation?: (ctx: EngineRoleContext) => boolean
   performAbility?: (
     ctx: EngineRoleContext,
     action: EngineRoleAction,
