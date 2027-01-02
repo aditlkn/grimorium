@@ -23,6 +23,7 @@ import { pitHagRole } from './definition/pitHag'
 import { professorRole } from './definition/professor'
 import { ravenkeeperRole } from './definition/ravenkeeper'
 import { sageRole } from './definition/sage'
+import { savantRole } from './definition/savant'
 import { seamstressRole } from './definition/seamstress'
 import { snakeCharmerRole } from './definition/snakeCharmer'
 import { sweetheartRole } from './definition/sweetheart'
@@ -61,6 +62,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [professorRole.id]: professorRole,
   [ravenkeeperRole.id]: ravenkeeperRole,
   [sageRole.id]: sageRole,
+  [savantRole.id]: savantRole,
   [seamstressRole.id]: seamstressRole,
   [snakeCharmerRole.id]: snakeCharmerRole,
   [sweetheartRole.id]: sweetheartRole,
