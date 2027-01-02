@@ -11,7 +11,7 @@ import { revivePlayer } from './revive'
 import { runLethalIntent } from './runLethalIntent'
 import type { EngineState } from './state'
 import { addStorytellerNotice, queueInformation, requestStorytellerChoice } from './state'
-import { changePlayerAlignment, changePlayerRole, swapPlayerRoles } from './transformations'
+import { changePlayerAlignment, gainAbility, changePlayerRole, swapPlayerRoles } from './transformations'
 import type {
   DeathCause,
   EngineIntent,
@@ -329,6 +329,12 @@ export function resolveEngineIntent(
 
     case 'day_resolve_execution':
       return resolveExecution(state, engineIntent.reason)
+
+    case 'gain_ability':
+      return gainAbility(state, {
+        playerId: engineIntent.playerId,
+        roleId: engineIntent.roleId,
+      })
 
     case 'change_role':
       return changePlayerRole(state, {

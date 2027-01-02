@@ -37,6 +37,8 @@ export type EnginePlayer = {
   name: string
   roleId: string
   alignment: Alignment
+  /** Another character's ability, held for as long as they are `heldAs`. */
+  gainedAbility?: { roleId: string; heldAs: string }
   life: PlayerLifeState
   notes?: Record<string, unknown>
 }
@@ -191,6 +193,12 @@ export type StorytellerResolutionAction =
       kind: 'clear_note'
       playerId: string
       key: string
+    }
+  | {
+      /** Uses the player's ability on whoever was selected. */
+      kind: 'use_ability'
+      playerId: string
+      actionKind: string
     }
   | {
       kind: 'apply_status_effect'
@@ -369,6 +377,12 @@ export type DayIntent =
     }
 
 export type TransformationIntent =
+  | {
+      id: string
+      kind: 'gain_ability'
+      playerId: string
+      roleId: string
+    }
   | {
       id: string
       kind: 'change_role'
@@ -603,6 +617,11 @@ export type ResolutionBundle = {
 }
 
 export type EngineEvent =
+  | {
+      type: 'ability_gained'
+      playerId: string
+      roleId: string
+    }
   | {
       type: 'intent_created'
       intent: LethalIntent

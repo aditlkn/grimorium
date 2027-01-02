@@ -17,6 +17,11 @@ export function getResolvedRoleTeam(roleId: string): string | null {
   return getEngineRoleDefinition(roleId)?.roleTeam ?? getRole(roleId)?.roleTeam ?? null
 }
 
+/** Every character a player could claim or be shown in this game. */
+export function getScriptRoleIds(state: EngineState): string[] {
+  return state.scriptRoleIds ?? getAllRoles().map((role) => role.id)
+}
+
 export function isRoleInPlay(state: EngineState, roleId: string): boolean {
   return state.players.some((player) => player.roleId === roleId)
 }

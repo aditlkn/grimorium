@@ -10,10 +10,11 @@ import type {
   EnginePlayer,
 } from '../types'
 import { getEngineRoleDefinition } from './registry'
+import { getActingPlayers } from './gained'
 import type { EngineRoleAction, EngineRoleResult } from './types'
 
 export function getDynamicRoleModifiers(state: EngineState): DefensiveModifier[] {
-  return state.players.flatMap((player) => {
+  return state.players.flatMap(getActingPlayers).flatMap((player) => {
     const definition = getEngineRoleDefinition(player.roleId)
     if (!definition?.getDynamicModifiers) return []
     return definition.getDynamicModifiers({ state, player })
@@ -244,8 +245,15 @@ export function applyRoleAbility(
   playerId: string,
   action: EngineRoleAction,
 ): EngineState {
-  const player = getPlayer(state, playerId)
-  if (!player) return state
+  const self = getPlayer(state, playerId)
+  if (!self) return state
+
+  const player =
+    getActingPlayers(self).find(({ roleId }) =>
+      getEngineRoleDefinition(roleId)?.abilityUsage?.some(
+        ({ actionKind }) => actionKind === action.kind,
+      ),
+    ) ?? self
 
   const definition = getEngineRoleDefinition(player.roleId)
   if (!definition?.performAbility) return state
@@ -274,7 +282,10 @@ export function applyRoleAbility(
   }
 
   const nextState = definition.performAbility(
-    { state: stateForExecution, player: currentPlayer },
+    {
+      state: stateForExecution,
+      player: { ...currentPlayer, roleId: player.roleId },
+    },
     action,
   )
   const resolvedState = applyEngineRoleResult(stateForExecution, nextState)

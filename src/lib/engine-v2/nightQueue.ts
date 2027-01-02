@@ -1,6 +1,7 @@
 import type { ScriptDefinition, ScriptWakeEntry } from '../scripts'
 import { getRole } from '../roles'
 import { getRuntimeWakeRoleIds } from '../scripts/wakeOrder'
+import { getActingPlayers } from './roles/gained'
 import { getEngineRoleDefinition } from './roles/registry'
 import { canUseAbility } from './roles/runtime'
 import type { EngineState } from './state'
@@ -220,9 +221,12 @@ export function getEngineNightQueue(
   const wakeRoleIds = getRuntimeWakeRoleIds(wakeEntries)
   const seenKeys = new Set<string>()
   const result: EngineNightQueueEntry[] = []
+  const acting = state.players.flatMap((player, seatIndex) =>
+    getActingPlayers(player).map((actor) => ({ player: actor, seatIndex })),
+  )
 
   wakeEntries.forEach((entry, wakeIndex) => {
-    state.players.forEach((player, seatIndex) => {
+    acting.forEach(({ player, seatIndex }) => {
       if (player.roleId !== entry.roleId) {
         return
       }
@@ -248,8 +252,7 @@ export function getEngineNightQueue(
     })
   })
 
-  const fallbackEntries = state.players
-    .map((player, seatIndex) => ({ player, seatIndex }))
+  const fallbackEntries = acting
     .filter(({ player }) => {
       const key = `${player.id}:${player.roleId}`
       if (seenKeys.has(key)) {

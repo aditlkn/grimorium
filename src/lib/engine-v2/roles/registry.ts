@@ -5,6 +5,7 @@ import { cerenovusRole } from './definition/cerenovus'
 import { clockmakerRole } from './definition/clockmaker'
 import { chefRole } from './definition/chef'
 import { dreamerRole } from './definition/dreamer'
+import { drunkRole } from './definition/drunk'
 import { evilTwinRole } from './definition/evilTwin'
 import { empathRole } from './definition/empath'
 import { foolRole } from './definition/fool'
@@ -19,6 +20,7 @@ import { mayorRole } from './definition/mayor'
 import { monkRole } from './definition/monk'
 import { mutantRole } from './definition/mutant'
 import { oracleRole } from './definition/oracle'
+import { philosopherRole } from './definition/philosopher'
 import { pitHagRole } from './definition/pitHag'
 import { professorRole } from './definition/professor'
 import { ravenkeeperRole } from './definition/ravenkeeper'
@@ -43,6 +45,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [chefRole.id]: chefRole,
   [clockmakerRole.id]: clockmakerRole,
   [dreamerRole.id]: dreamerRole,
+  [drunkRole.id]: drunkRole,
   [evilTwinRole.id]: evilTwinRole,
   [empathRole.id]: empathRole,
   [foolRole.id]: foolRole,
@@ -57,6 +60,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [monkRole.id]: monkRole,
   [mutantRole.id]: mutantRole,
   [oracleRole.id]: oracleRole,
+  [philosopherRole.id]: philosopherRole,
   [pitHagRole.id]: pitHagRole,
   [professorRole.id]: professorRole,
   [ravenkeeperRole.id]: ravenkeeperRole,
