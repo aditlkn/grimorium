@@ -236,6 +236,14 @@ export type StorytellerResolutionAction =
       notice: Omit<StorytellerNotice, 'id' | 'resolutionMode'>
     }
   | {
+      /** Asks which two players to show with the selected character. */
+      kind: 'queue_role_signal_any_players_choice'
+      infoPlayerId: string
+      sourceRoleId: string
+      packetTitle: string
+      packetSummaryPrefix: string
+    }
+  | {
       kind: 'propose_game_outcome_if_selected_player_alignment'
       alignments: Alignment[]
       winner: WinningTeam

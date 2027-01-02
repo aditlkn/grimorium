@@ -1,6 +1,12 @@
 import { createInformationIntent, createRoleSelectionChoiceIntent } from '../../intents'
-import { getInPlayRoleIdsForTeam } from '../../roleHelpers'
+import {
+  getInPlayRoleIdsForTeam,
+  getResolvedRoleTeam,
+  getScriptRoleIds,
+} from '../../roleHelpers'
+import { isPlayerMalfunctioning } from '../runtime'
 import type {
+  EngineRoleContext,
   EngineRoleDefinition,
   EngineRoleEntryTrigger,
   EngineRolePhaseTrigger,
@@ -64,6 +70,50 @@ function queueRoleSelection(
   })
 }
 
+function createSignal(
+  { state, player }: EngineRoleContext,
+  config: PairSignalConfig,
+) {
+  if (isPlayerMalfunctioning(state, player.id)) {
+    const roleIds = getScriptRoleIds(state).filter(
+      (roleId) => getResolvedRoleTeam(roleId) === config.targetTeam,
+    )
+    return createRoleSelectionChoiceIntent({
+      id: `${config.id}:${player.id}:shown-role`,
+      resolutionMode: 'choice_required',
+      title: config.roleChoiceTitle,
+      message: 'This ability is malfunctioning. Choose any character to show.',
+      sourcePlayerId: player.id,
+      sourceRoleId: config.id,
+      candidatePlayerIds: roleIds,
+      candidateLabels: Object.fromEntries(
+        roleIds.map((roleId) => [roleId, roleId]),
+      ),
+      onResolve: [
+        {
+          kind: 'queue_role_signal_any_players_choice',
+          infoPlayerId: player.id,
+          sourceRoleId: config.id,
+          packetTitle: config.packetTitle,
+          packetSummaryPrefix: config.packetSummaryPrefix,
+        },
+      ],
+    })
+  }
+
+  const candidateRoleIds = getInPlayRoleIdsForTeam(state, config.targetTeam)
+  if (candidateRoleIds.length === 0) {
+    return queueNoTargetInfo(
+      player.id,
+      config.packetTitle,
+      config.noTargetSummary,
+      config.id,
+    )
+  }
+
+  return queueRoleSelection(player.id, config.id, config, candidateRoleIds)
+}
+
 export function createPairedRoleSignalDefinition(
   config: PairSignalConfig,
 ): EngineRoleDefinition {
@@ -75,19 +125,7 @@ export function createPairedRoleSignalDefinition(
       {
         id: `${player.id}:${config.id}:first-night`,
         phases: ['first_night'],
-        handle: ({ state, player: currentPlayer }) => {
-          const candidateRoleIds = getInPlayRoleIdsForTeam(state, config.targetTeam)
-          if (candidateRoleIds.length === 0) {
-            return queueNoTargetInfo(
-              currentPlayer.id,
-              config.packetTitle,
-              config.noTargetSummary,
-              config.id,
-            )
-          }
-
-          return queueRoleSelection(currentPlayer.id, config.id, config, candidateRoleIds)
-        },
+        handle: (ctx) => createSignal(ctx, config),
       },
     ],
     getRoleEntryTriggers: ({ player }): EngineRoleEntryTrigger[] => [
@@ -97,19 +135,7 @@ export function createPairedRoleSignalDefinition(
           occurrence.engineEvent?.type === 'player_role_changed' &&
           occurrence.engineEvent.newRoleId === config.id &&
           occurrence.engineEvent.previousRoleId !== config.id,
-        handle: ({ state, player: currentPlayer }) => {
-          const candidateRoleIds = getInPlayRoleIdsForTeam(state, config.targetTeam)
-          if (candidateRoleIds.length === 0) {
-            return queueNoTargetInfo(
-              currentPlayer.id,
-              config.packetTitle,
-              config.noTargetSummary,
-              config.id,
-            )
-          }
-
-          return queueRoleSelection(currentPlayer.id, config.id, config, candidateRoleIds)
-        },
+        handle: (ctx) => createSignal(ctx, config),
       },
     ],
   }
