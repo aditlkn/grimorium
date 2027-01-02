@@ -19,6 +19,7 @@ import Misregister from './definition/misregister'
 import PendingRoleReveal from './definition/pending-role-reveal'
 import Poisoned from './definition/poisoned'
 import Drunk from './definition/drunk'
+import DrunkPaused from './definition/drunk-paused'
 import ButlerMaster from './definition/butler-master'
 import ImpStarpassPending from './definition/imp-starpass-pending'
 import { ShownRight, ShownWrong } from './definition/shown-player'
@@ -57,6 +58,7 @@ export const EFFECTS: Record<EffectId, EffectDefinition> = {
   pending_role_reveal: PendingRoleReveal,
   poisoned: Poisoned,
   drunk: Drunk,
+  drunk_paused: DrunkPaused,
   butler_master: ButlerMaster,
   imp_starpass_pending: ImpStarpassPending,
   shown_right: ShownRight,

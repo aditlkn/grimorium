@@ -34,6 +34,7 @@ export type EffectId =
   | 'pending_role_reveal'
   | 'poisoned'
   | 'drunk'
+  | 'drunk_paused'
   | 'butler_master'
   | 'imp_starpass_pending'
   | 'shown_right'
