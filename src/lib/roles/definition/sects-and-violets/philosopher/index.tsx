@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react'
 import { RoleDefinition } from '../../../types'
-import { isAlive } from '../../../../types'
+import {
+  getCurrentState,
+  isAlive,
+  type Game,
+  type PlayerState,
+} from '../../../../types'
 import {
   registerRoleTranslations,
   getRoleTranslations,
@@ -26,9 +31,18 @@ registerRoleTranslations('philosopher', 'es', es)
 
 export function getPhilosopherQueuePolicyForChosenRole(
   role: RoleDefinition,
+  game: Game,
+  player: PlayerState,
 ): TransformationQueuePolicy | undefined {
   if (!role.NightAction) return undefined
-  return 'act_immediately_force'
+
+  const wakesTonight =
+    role.shouldWake?.(game, { ...player, roleId: role.id }) ?? true
+  const isFirstNight = getCurrentState(game).round <= 1
+
+  // On the first night they act before the evil team learns anything. Later,
+  // only abilities with no turn of their own tonight act at once.
+  return wakesTonight === isFirstNight ? 'act_immediately_force' : undefined
 }
 
 const definition: RoleDefinition = {
@@ -76,7 +90,11 @@ const definition: RoleDefinition = {
             playerId: player.id,
             newRoleId: selectedRoleId,
             reveal: 'pending',
-            queuePolicy: getPhilosopherQueuePolicyForChosenRole(selectedRole),
+            queuePolicy: getPhilosopherQueuePolicyForChosenRole(
+              selectedRole,
+              game,
+              player,
+            ),
             includeNewRoleInitialEffects: true,
           },
         ],

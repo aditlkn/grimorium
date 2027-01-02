@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { addEffectTo, makeGameWithHistory, makePlayer, makeState, resetPlayerCounter } from './helpers'
+import { addEffectTo, makeGame, makeGameWithHistory, makePlayer, makeState, resetPlayerCounter } from './helpers'
 import {
   countClosestMinionDistance,
   countDeadEvilPlayers,
@@ -146,8 +146,10 @@ describe('Sects & Violets info roles', () => {
     const clockmaker = getRole('clockmaker')
     expect(clockmaker).toBeDefined()
     if (!clockmaker) return
+    const philo = makePlayer({ id: 'philo', roleId: 'philosopher' })
+    const game = makeGame(makeState({ round: 2, players: [philo] }))
 
-    expect(getPhilosopherQueuePolicyForChosenRole(clockmaker)).toBe(
+    expect(getPhilosopherQueuePolicyForChosenRole(clockmaker, game, philo)).toBe(
       'act_immediately_force',
     )
   })
@@ -157,6 +159,10 @@ describe('Sects & Violets info roles', () => {
     expect(artist).toBeDefined()
     if (!artist) return
 
-    expect(getPhilosopherQueuePolicyForChosenRole(artist)).toBeUndefined()
+    const philo = makePlayer({ id: 'philo', roleId: 'philosopher' })
+    const game = makeGame(makeState({ players: [philo] }))
+    expect(
+      getPhilosopherQueuePolicyForChosenRole(artist, game, philo),
+    ).toBeUndefined()
   })
 })
