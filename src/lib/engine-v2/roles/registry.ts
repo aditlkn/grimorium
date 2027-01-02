@@ -33,6 +33,7 @@ import { professorRole } from './definition/professor'
 import { ravenkeeperRole } from './definition/ravenkeeper'
 import { recluseRole } from './definition/recluse'
 import { sageRole } from './definition/sage'
+import { savantRole } from './definition/savant'
 import { seamstressRole } from './definition/seamstress'
 import { saintRole } from './definition/saint'
 import { snakeCharmerRole } from './definition/snakeCharmer'
@@ -82,6 +83,7 @@ const ENGINE_ROLE_DEFINITIONS: Record<string, EngineRoleDefinition> = {
   [ravenkeeperRole.id]: ravenkeeperRole,
   [recluseRole.id]: recluseRole,
   [sageRole.id]: sageRole,
+  [savantRole.id]: savantRole,
   [seamstressRole.id]: seamstressRole,
   [saintRole.id]: saintRole,
   [snakeCharmerRole.id]: snakeCharmerRole,
