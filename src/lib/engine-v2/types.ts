@@ -193,6 +193,12 @@ export type StorytellerResolutionAction =
       key: string
     }
   | {
+      /** Uses the player's ability on whoever was selected. */
+      kind: 'use_ability'
+      playerId: string
+      actionKind: string
+    }
+  | {
       kind: 'apply_status_effect'
       effect: TimedStatusEffect
       expiresAt?: ScheduledStatusEffect['expiresAt']
