@@ -19,13 +19,15 @@ const witchCurseHandler: IntentHandler = {
     stateChanges: {
       entries: [
         {
-          type: 'execution',
+          // Not an execution: the Vortox still needs one today.
+          type: 'effect_added',
           message: [
-            { type: 'text', content: 'Witch curse executed: ' },
+            { type: 'text', content: 'Killed by the Witch’s curse: ' },
             { type: 'player', playerId: effectPlayer.id },
           ],
           data: {
             playerId: effectPlayer.id,
+            effectType: 'dead',
             cause: 'witch',
             witchTriggered: true,
           },

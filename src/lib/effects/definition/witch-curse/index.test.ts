@@ -61,7 +61,7 @@ describe('WitchCurse effect', () => {
 
     expect(result.stateChanges?.entries).toEqual([
       expect.objectContaining({
-        type: 'execution',
+        type: 'effect_added',
         data: expect.objectContaining({
           playerId: 'cursed',
           cause: 'witch',
